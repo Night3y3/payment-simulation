@@ -1,6 +1,5 @@
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
-const prisma = new PrismaClient();
+import { db as prisma } from "../src/client";
 
 async function main() {
   const alice = await prisma.user.upsert({

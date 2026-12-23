@@ -1,12 +1,12 @@
 "use server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth";
-import prisma from "@repo/db/client";
+import { db as prisma } from "@repo/db/client";
 
 export async function p2pTransfer(to: string, amount: number) {
   try {
     const session = await getServerSession(authOptions);
-    const from: string = session?.user?.id;
+    const from = session?.user?.id;
     if (!from) {
       return {
         message: "Error while sending",

@@ -1,10 +1,3 @@
-"use client";
-
-import { useBalance } from "@repo/store/balance";
-
-export default function() {
-  const balance = useBalance();
-  return <div>
-    hi there {balance}
-  </div>
+export default function Page() {
+  return <main className="p-8">PaySim Merchant</main>;
 }

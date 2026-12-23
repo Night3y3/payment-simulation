@@ -1,13 +1,12 @@
 "use server";
 
-import prisma from "@repo/db/client";
-import uniqid from "uniqid";
+import { db as prisma } from "@repo/db/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth";
 
 export async function createOnRampTransaction(
   provider: string,
-  amount: number
+  amount: number,
 ) {
   // Ideally the token should come from the banking provider (hdfc/axis)
   const session = await getServerSession(authOptions);
@@ -16,7 +15,7 @@ export async function createOnRampTransaction(
       message: "Unauthenticated request",
     };
   }
-  const token = uniqid();
+  const token = crypto.randomUUID();
   await prisma.onRampTransaction.create({
     data: {
       provider,

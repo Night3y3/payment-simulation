@@ -43,7 +43,7 @@ export const createUser = async (req: Request, res: Response) => {
 
     const emailSent = await sendMail(
       email as unknown as string,
-      verificationLink
+      verificationLink,
     );
 
     if (emailSent) {
@@ -87,7 +87,7 @@ export const loginUser = async (req: Request, res: Response) => {
 
     const passwordValidation = await bcrypt.compare(
       password,
-      user.password as unknown as string
+      user.password as unknown as string,
     );
 
     if (!passwordValidation) {
@@ -112,7 +112,7 @@ export const verifyUser = async (req: Request, res: Response) => {
   try {
     const payload = jwt.verify(
       verificationToken,
-      process.env.JWT_SECRET as Secret
+      process.env.JWT_SECRET as Secret,
     ) as JwtPayload;
 
     if (!payload || typeof payload !== "object") {
