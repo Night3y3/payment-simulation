@@ -15,11 +15,12 @@ export const InboxPage = () => {
     <>
       <h1>Simulated inbox</h1>
       <p className="mb-8 mt-2 max-w-prose text-muted">
-        Every email the bank would send arrives here instead, for all customers.
+        Emails the bank would send you arrive here instead. Only the browser you
+        signed up with can see them.
       </p>
       {error && <Notice tone="negative">{error}</Notice>}
       {messages?.length === 0 && (
-        <p>No messages yet. Open an account to receive one.</p>
+        <p>No messages for you yet. Open an account to receive one.</p>
       )}
       {messages && messages.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">

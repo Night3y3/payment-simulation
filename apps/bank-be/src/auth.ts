@@ -1,13 +1,15 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { CookieOptions, RequestHandler, Response } from "express";
+import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "./config";
 import { HttpError } from "./errors";
 
-type Audience = "session" | "verify-email";
+type Audience = "session" | "verify-email" | "inbox";
 
 const SESSION_COOKIE = "bank_session";
 const SESSION_SECONDS = 60 * 60;
+const INBOX_COOKIE = "bank_inbox";
+const INBOX_SECONDS = 24 * 60 * 60;
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
@@ -47,6 +49,15 @@ export const startSession = (res: Response, customerId: number) =>
 
 export const endSession = (res: Response) =>
   res.clearCookie(SESSION_COOKIE, cookieOptions);
+
+export const openInbox = (res: Response, customerId: number) =>
+  res.cookie(INBOX_COOKIE, issueToken(customerId, "inbox", INBOX_SECONDS), {
+    ...cookieOptions,
+    maxAge: INBOX_SECONDS * 1000,
+  });
+
+export const readInboxOwner = (req: Request) =>
+  readToken(req.cookies[INBOX_COOKIE], "inbox");
 
 export const requireCustomer: RequestHandler = (req, res, next) => {
   const customerId = readToken(req.cookies[SESSION_COOKIE], "session");

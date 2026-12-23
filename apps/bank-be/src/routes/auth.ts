@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { endSession, startSession } from "../auth";
+import { endSession, openInbox, startSession } from "../auth";
 import {
   authenticateCustomer,
   registerCustomer,
@@ -38,7 +38,7 @@ authRouter.use(
 );
 
 authRouter.post("/signup", async (req, res) => {
-  await registerCustomer(signupSchema.parse(req.body));
+  openInbox(res, await registerCustomer(signupSchema.parse(req.body)));
   res.sendStatus(201);
 });
 

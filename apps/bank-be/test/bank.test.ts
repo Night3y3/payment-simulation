@@ -118,6 +118,40 @@ describe("accounts", () => {
       .expect(401);
   });
 
+  it("shows verification mail only to the browser that signed up", async () => {
+    const details = () => ({
+      fullName: "Test Customer",
+      email: `${randomUUID()}@paysim.test`,
+      phone: `8${randomInt(1e9).toString().padStart(9, "0")}`,
+      password,
+    });
+    const [first, second] = [request.agent(app), request.agent(app)];
+    const mine = details();
+    await first.post("/api/auth/signup").send(mine).expect(201);
+    await second.post("/api/auth/signup").send(details()).expect(201);
+
+    const inbox = await first.get("/api/mailbox").expect(200);
+    expect(inbox.body).toMatchObject([{ recipient: mine.email }]);
+    expect(inbox.body).toHaveLength(1);
+    await request(app).get("/api/mailbox").expect(200, []);
+  });
+
+  it("does not accept an inbox cookie as a session", async () => {
+    const agent = request.agent(app);
+    const { headers } = await agent.post("/api/auth/signup").send({
+      fullName: "Test Customer",
+      email: `${randomUUID()}@paysim.test`,
+      phone: `8${randomInt(1e9).toString().padStart(9, "0")}`,
+      password,
+    });
+    const [cookie = ""] = headers["set-cookie"] ?? [];
+    const token = cookie.split(";")[0]?.replace("bank_inbox=", "");
+    await request(app)
+      .get("/api/account")
+      .set("Cookie", `bank_session=${token}`)
+      .expect(401);
+  });
+
   it("opens with a statement and never exposes the password hash", async () => {
     const agent = await signIn();
     const { body, text } = await agent.get("/api/account").expect(200);
