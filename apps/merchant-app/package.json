@@ -6,7 +6,7 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "typecheck": "tsc",
+    "typecheck": "next typegen && tsc",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
