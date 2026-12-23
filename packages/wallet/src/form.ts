@@ -44,13 +44,23 @@ export const sendToBank = async (
   bank: BankClient,
   withdrawal: CreatePayout,
 ) => {
+  const amount = formatPaise(withdrawal.amount);
   // The reconciler resubmits withdrawals that did not reach the bank
-  const result = await submitWithdrawal(bank, withdrawal).catch(console.error);
-  return result === "rejected"
-    ? {
-        error: `${BANK_NAME} rejected this withdrawal. Your money is back in your balance.`,
-      }
-    : {
-        success: `${formatPaise(withdrawal.amount)} is on its way to your bank account`,
-      };
+  const result = await submitWithdrawal(bank, withdrawal).catch(
+    (error: unknown) => {
+      console.error(error);
+      return "unreachable" as const;
+    },
+  );
+  if (result === "rejected") {
+    return {
+      error: `${BANK_NAME} rejected this withdrawal. Your money is back in your balance.`,
+    };
+  }
+  if (result === "unreachable") {
+    return {
+      success: `${BANK_NAME} is not responding. ${amount} is on hold and will be sent automatically, so there is no need to try again.`,
+    };
+  }
+  return { success: `${amount} is on its way to your bank account` };
 };
