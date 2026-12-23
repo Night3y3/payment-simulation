@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bank-client": "./src/bank-client.ts",
     "./bank-contract": "./src/bank-contract.ts",
     "./money": "./src/money.ts",
     "./webhook-signature": "./src/webhook-signature.ts"
