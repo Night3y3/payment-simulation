@@ -49,7 +49,7 @@ export function SendCard() {
           <div className="pt-4 flex justify-center">
             <button
               onClick={async () => {
-                await p2pTransfer(number, Number(amount) * 100);
+                await p2pTransfer(number, amount);
               }}
               className="bg-purple-600 text-gray-100 px-6 py-2 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-800 transform transition-all duration-300 hover:scale-105"
             >

@@ -1,63 +1,30 @@
 import bcrypt from "bcrypt";
-import { db as prisma } from "../src/client";
+import { db } from "../src/client";
 
-async function main() {
-  const alice = await prisma.user.upsert({
-    where: { number: "1111111111" },
+const users = [
+  { name: "Alice", number: "1111111111", password: "alice123", amount: 20_000 },
+  { name: "Bob", number: "2222222222", password: "bob12345", amount: 2_000 },
+];
+
+for (const { name, number, password, amount } of users) {
+  await db.user.upsert({
+    where: { number },
     update: {},
     create: {
-      number: "1111111111",
-      password: await bcrypt.hash("alice", 10),
-      name: "alice",
-      Balance: {
+      name,
+      number,
+      password: await bcrypt.hash(password, 10),
+      balance: { create: { amount, locked: 0 } },
+      ledgerEntries: {
         create: {
-          amount: 20000,
-          locked: 0,
-        },
-      },
-      OnRampTransaction: {
-        create: {
-          startTime: new Date(),
-          status: "Success",
-          amount: 20000,
-          token: "token__1",
-          provider: "HDFC Bank",
+          type: "OpeningBalance",
+          amount,
+          balanceAfter: amount,
+          description: "Opening balance",
         },
       },
     },
   });
-  const bob = await prisma.user.upsert({
-    where: { number: "2222222222" },
-    update: {},
-    create: {
-      number: "2222222222",
-      password: await bcrypt.hash("bob", 10),
-      name: "bob",
-      Balance: {
-        create: {
-          amount: 2000,
-          locked: 0,
-        },
-      },
-      OnRampTransaction: {
-        create: {
-          startTime: new Date(),
-          status: "Failure",
-          amount: 2000,
-          token: "token__2",
-          provider: "HDFC Bank",
-        },
-      },
-    },
-  });
-  console.log({ alice, bob });
 }
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+
+await db.$disconnect();

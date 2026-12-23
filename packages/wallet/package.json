@@ -1,0 +1,26 @@
+{
+  "name": "@repo/wallet",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@repo/db": "*",
+    "@repo/shared": "*"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/node": "^22.5.1",
+    "eslint": "^9.8.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
