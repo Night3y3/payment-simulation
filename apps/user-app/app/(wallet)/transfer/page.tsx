@@ -1,5 +1,6 @@
-import { formatPaise } from "@repo/shared/money";
+import { BANK_NAME } from "@repo/shared/bank-contract";
 import { ActionForm } from "@repo/ui/action-form";
+import { BankTransferList } from "@repo/ui/bank-transfer-list";
 import { Field } from "@repo/ui/field";
 import {
   getBalance,
@@ -7,11 +8,10 @@ import {
   getRecentWithdrawals,
 } from "@repo/wallet";
 import type { Metadata } from "next";
-import { BankTransferList } from "../../../components/BankTransferList";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
+import { WithdrawForm } from "@repo/ui/withdraw-form";
 import { addMoney, withdraw } from "../../../lib/actions";
 import { requireUser } from "../../../lib/auth";
-import { BANK_NAME } from "../../../lib/bank";
 
 export const metadata: Metadata = { title: "Bank transfers" };
 
@@ -52,24 +52,7 @@ export default async function TransferPage() {
         <section className="space-y-8">
           <div>
             <h2 className="mb-4">Withdraw</h2>
-            <ActionForm action={withdraw} submitLabel="Withdraw to bank">
-              <Field
-                label="Amount in rupees"
-                name="amount"
-                inputMode="decimal"
-                autoComplete="off"
-                hint={`${formatPaise(balance.amount)} available`}
-              />
-              <Field
-                label="Bank account number"
-                name="accountNumber"
-                inputMode="numeric"
-                pattern="\d{12}"
-                title="12 digits"
-                autoComplete="off"
-                hint={`Shown on your account page at ${BANK_NAME}.`}
-              />
-            </ActionForm>
+            <WithdrawForm action={withdraw} available={balance.amount} />
           </div>
           <BankTransferList
             title="Recent withdrawals"

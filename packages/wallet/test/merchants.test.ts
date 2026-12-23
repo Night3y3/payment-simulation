@@ -4,8 +4,11 @@ import { afterAll, expect, it } from "vitest";
 import {
   cancelPaymentRequest,
   createPaymentRequest,
+  failWithdrawal,
   payPaymentRequest,
   registerMerchant,
+  requestWithdrawal,
+  settleWithdrawal,
 } from "../src";
 import { balanceOf, createUser, ledgerTotal } from "./helpers";
 
@@ -73,4 +76,30 @@ it("cannot be paid once cancelled, or cancelled by another merchant", async () =
   await expect(payPaymentRequest(payer.id, request.id)).rejects.toThrow(
     "no longer open",
   );
+});
+
+it("holds a withdrawal until the bank settles or rejects it", async () => {
+  const [{ merchantId, id }, payer] = await Promise.all([
+    createRequest(1000),
+    createUser(1000),
+  ]);
+  await payPaymentRequest(payer.id, id);
+  const balances = () =>
+    db.merchant.findUniqueOrThrow({
+      where: { id: merchantId },
+      select: { balance: true, locked: true },
+    });
+  const request = (amount: number) =>
+    requestWithdrawal({ merchantId, accountNumber: "500000000001", amount });
+
+  const settled = await request(700);
+  expect(await balances()).toEqual({ balance: 300, locked: 700 });
+  await expect(request(301)).rejects.toThrow("Insufficient balance");
+  expect(await settleWithdrawal(settled.reference)).toBe("applied");
+  expect(await settleWithdrawal(settled.reference)).toBe("duplicate");
+  expect(await balances()).toEqual({ balance: 300, locked: 0 });
+
+  const failed = await request(200);
+  await failWithdrawal(failed.reference, "Bank account not found");
+  expect(await balances()).toEqual({ balance: 300, locked: 0 });
 });

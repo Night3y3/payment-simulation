@@ -1,12 +1,13 @@
-import type { RampStatus } from "@repo/db/types";
+import { formatDateTime } from "@repo/shared/date";
 import { formatPaise } from "@repo/shared/money";
-import { formatDateTime } from "../lib/format";
+
+type TransferStatus = "Processing" | "Success" | "Failure";
 
 interface BankTransfer {
   id: number;
   amount: number;
   startTime: Date;
-  status: RampStatus;
+  status: TransferStatus;
   failureReason: string | null;
 }
 
@@ -15,7 +16,7 @@ interface BankTransferListProps {
   transfers: BankTransfer[];
 }
 
-const STATUS: Record<RampStatus, { label: string; className: string }> = {
+const STATUS: Record<TransferStatus, { label: string; className: string }> = {
   Processing: { label: "In progress", className: "text-muted" },
   Success: { label: "Completed", className: "text-positive" },
   Failure: { label: "Failed", className: "text-negative" },

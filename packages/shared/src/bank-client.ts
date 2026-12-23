@@ -37,3 +37,11 @@ export const createBankClient = (baseUrl: string, apiKey: string) => {
 };
 
 export type BankClient = ReturnType<typeof createBankClient>;
+
+export const createBankClientFromEnv = () => {
+  const { BANK_API_URL, BANK_API_KEY } = process.env;
+  if (!BANK_API_URL || !BANK_API_KEY) {
+    throw new Error("BANK_API_URL and BANK_API_KEY must be set");
+  }
+  return createBankClient(BANK_API_URL, BANK_API_KEY);
+};

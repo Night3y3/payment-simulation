@@ -21,7 +21,13 @@ export const requireMerchant = cache(async () => {
     session?.user &&
     (await db.merchant.findUnique({
       where: { id: Number(session.user.id) },
-      select: { id: true, name: true, email: true, balance: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        balance: true,
+        locked: true,
+      },
     }));
   if (!merchant) redirect("/signin");
   return merchant;

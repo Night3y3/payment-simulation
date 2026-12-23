@@ -1,8 +1,8 @@
+import { Balance } from "@repo/ui/balance";
 import { buttonClass } from "@repo/ui/button";
 import { getBalance, getStatement } from "@repo/wallet";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Balance } from "../../../components/Balance";
 import { EntryList } from "../../../components/EntryList";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
 import { requireUser } from "../../../lib/auth";
@@ -22,7 +22,7 @@ export default async function DashboardPage() {
     <>
       {balance.locked > 0 && <RefreshWhilePending />}
       <h1 className="mb-6">{user.name ?? user.number}</h1>
-      <Balance {...balance} />
+      <Balance label="Available to spend" {...balance} />
       <div className="mb-12 flex flex-wrap gap-3">
         <Link href="/p2p" className={buttonClass()}>
           Send money

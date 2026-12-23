@@ -20,25 +20,50 @@ export const assertAmount = (amount: number) => {
   if (!isValidAmount(amount)) throw new WalletError("Enter a valid amount");
 };
 
-export const updateBalance = async (
+const requireFunds = async <T>(update: Promise<T>) => {
+  try {
+    return await update;
+  } catch (error) {
+    if (isRecordNotFound(error)) throw new WalletError("Insufficient balance");
+    throw error;
+  }
+};
+
+export const updateBalance = (
   tx: Transaction,
   userId: number,
   change: { amount?: number; locked?: number },
 ) => {
   const { amount = 0, locked = 0 } = change;
-  try {
-    return await tx.balance.update({
+  return requireFunds(
+    tx.balance.update({
       where: {
         userId,
         amount: { gte: Math.max(0, -amount) },
         locked: { gte: Math.max(0, -locked) },
       },
       data: { amount: { increment: amount }, locked: { increment: locked } },
-    });
-  } catch (error) {
-    if (isRecordNotFound(error)) throw new WalletError("Insufficient balance");
-    throw error;
-  }
+    }),
+  );
+};
+
+export const updateMerchantBalance = async (
+  tx: Transaction,
+  id: number,
+  change: { amount?: number; locked?: number },
+) => {
+  const { amount = 0, locked = 0 } = change;
+  const merchant = await requireFunds(
+    tx.merchant.update({
+      where: {
+        id,
+        balance: { gte: Math.max(0, -amount) },
+        locked: { gte: Math.max(0, -locked) },
+      },
+      data: { balance: { increment: amount }, locked: { increment: locked } },
+    }),
+  );
+  return { amount: merchant.balance, locked: merchant.locked };
 };
 
 export const recordEntry = (

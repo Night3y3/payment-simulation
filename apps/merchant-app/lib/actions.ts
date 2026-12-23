@@ -7,11 +7,18 @@ import {
   cancelPaymentRequest,
   createPaymentRequest,
   registerMerchant,
+  requestWithdrawal,
 } from "@repo/wallet";
-import { reportErrors, rupeesSchema } from "@repo/wallet/form";
+import {
+  reportErrors,
+  rupeesSchema,
+  sendToBank,
+  withdrawalSchema,
+} from "@repo/wallet/form";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMerchant } from "./auth";
+import { bank } from "./bank";
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your business name").max(80),
@@ -49,5 +56,18 @@ export const cancelRequest = async (id: string) => {
     await cancelPaymentRequest(merchant.id, z.uuid().parse(id));
     revalidatePath("/");
     return {};
+  });
+};
+
+export const withdraw = async (values: FormValues) => {
+  const merchant = await requireMerchant();
+  return reportErrors(async () => {
+    const withdrawal = await requestWithdrawal({
+      merchantId: merchant.id,
+      ...withdrawalSchema.parse(values),
+    });
+    const result = await sendToBank(bank, withdrawal);
+    revalidatePath("/", "layout");
+    return result;
   });
 };

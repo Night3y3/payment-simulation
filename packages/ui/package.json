@@ -12,6 +12,9 @@
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0"
   },
+  "dependencies": {
+    "@repo/shared": "*"
+  },
   "peerDependencies": {
     "next": "^16.5.3",
     "react": "^19.3.1"

@@ -6,6 +6,7 @@
   "exports": {
     "./bank-client": "./src/bank-client.ts",
     "./bank-contract": "./src/bank-contract.ts",
+    "./date": "./src/date.ts",
     "./money": "./src/money.ts",
     "./webhook-signature": "./src/webhook-signature.ts"
   },

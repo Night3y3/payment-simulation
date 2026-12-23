@@ -1,6 +1,6 @@
 import type { LedgerEntry } from "@repo/db/types";
+import { formatDateTime } from "@repo/shared/date";
 import { formatPaise } from "@repo/shared/money";
-import { formatDateTime } from "../lib/format";
 
 const LABELS: Record<LedgerEntry["type"], string> = {
   OpeningBalance: "Wallet opened",
