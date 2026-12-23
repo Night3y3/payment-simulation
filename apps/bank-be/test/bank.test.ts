@@ -259,6 +259,26 @@ describe("outbox", () => {
     expect(revived?.status).toBe("Pending");
   });
 
+  it("resends a payment event the wallet never received", async () => {
+    const agent = await signIn();
+    const id = await openPayment();
+    await agent.post(`/api/payments/${id}/approve`).expect(200);
+    await db.webhookDelivery.updateMany({ data: { status: "Dead" } });
+
+    await gateway(`payments/${id}/resend-events`, {}).expect(202);
+    await deliverDueEvents();
+    expect(received).toHaveLength(1);
+
+    await gateway(`payments/${id}/resend-events`, {}).expect(202);
+    await deliverDueEvents();
+    expect(received).toHaveLength(1);
+  });
+
+  it("does not resend events for an unknown payment", async () => {
+    await gateway(`payments/${randomUUID()}/resend-events`, {}).expect(404);
+    await gateway("payments/not-an-id/resend-events", {}).expect(400);
+  });
+
   it("backs off exponentially up to a limit", () => {
     expect([1, 2, 3, 30].map(backoffMs)).toEqual([1000, 2000, 4000, 900_000]);
   });

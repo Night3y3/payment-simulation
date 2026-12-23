@@ -1,9 +1,12 @@
 import { db } from "@repo/db/client";
 import type { CreatePayment } from "@repo/shared/bank-contract";
+import { z } from "zod";
 import { config } from "../config";
 import { HttpError } from "../errors";
 import { postToAccount } from "./accounts";
 import { enqueueEvent } from "./outbox";
+
+export const paymentIdSchema = z.uuid("This payment does not exist");
 
 const PAYMENT_LIFETIME_MS = 15 * 60_000;
 

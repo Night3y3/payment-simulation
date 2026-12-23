@@ -13,7 +13,7 @@ import request from "supertest";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app";
 import { config } from "../src/config";
-import { reconcileWithdrawals } from "../src/reconciler";
+import { reconcileDeposits, reconcileWithdrawals } from "../src/reconciler";
 
 afterAll(() => db.$disconnect());
 
@@ -155,5 +155,21 @@ describe("reconciler", () => {
       new Date(1),
     );
     expect(await getBalance(userId)).toEqual({ amount: 500, locked: 0 });
+  });
+
+  it("asks the bank to resend events for deposits still waiting", async () => {
+    const [stale, recent] = await Promise.all([
+      createDeposit(),
+      createDeposit(),
+    ]);
+    await db.onRampTransaction.update({
+      where: { token: stale.token },
+      data: { startTime: new Date(0) },
+    });
+    const resendPaymentEvents = vi.fn().mockResolvedValue(undefined);
+    await reconcileDeposits({ resendPaymentEvents }, new Date(1));
+
+    expect(resendPaymentEvents).toHaveBeenCalledWith(stale.token);
+    expect(resendPaymentEvents).not.toHaveBeenCalledWith(recent.token);
   });
 });

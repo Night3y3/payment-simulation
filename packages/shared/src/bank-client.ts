@@ -27,6 +27,13 @@ export const createBankClient = (baseUrl: string, apiKey: string) => {
       return paymentCreatedSchema.parse(await response.json());
     },
 
+    resendPaymentEvents: async (id: string) => {
+      const response = await post(`payments/${id}/resend-events`, {});
+      if (!response.ok) {
+        throw new Error(`Bank answered with HTTP ${response.status}`);
+      }
+    },
+
     submitPayout: async (payout: CreatePayout) => {
       const response = await post("payouts", payout);
       if (response.ok) return "accepted";
