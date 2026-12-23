@@ -87,7 +87,7 @@ test("customer pays a merchant through a shared link", async ({
   browser,
 }) => {
   const merchantPage = await browser.newPage();
-  await createMerchant(merchantPage, "Chai Point");
+  await createMerchant(merchantPage, "Kettle Lane");
   await merchantPage.getByLabel("Amount in rupees").fill("80");
   await merchantPage.getByLabel("What is it for?").fill("Two masala chai");
   await merchantPage.getByRole("button", { name: "Create request" }).click();
@@ -116,4 +116,38 @@ test("signed-out visitors return to the page they asked for", async ({
   await page.getByLabel("Password").fill("alice123");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+});
+
+test("bank statement shows amounts on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await createBankAccount(page);
+  await expect(page.getByRole("listitem")).toContainText("+₹50,000.00");
+});
+
+test("unknown payment link explains what happened", async ({ page }) => {
+  await createWallet(page, "Asha");
+  await page.goto(`${urls.wallet}/pay/${crypto.randomUUID()}`);
+  await expect(
+    page.getByRole("heading", { name: "We could not find that page" }),
+  ).toBeVisible();
+});
+
+test("merchant sees why a closed request cannot be cancelled", async ({
+  page,
+}) => {
+  await createMerchant(page, "Kettle Lane");
+  await page.getByLabel("Amount in rupees").fill("80");
+  await page.getByLabel("What is it for?").fill("Tea");
+  await page.getByRole("button", { name: "Create request" }).click();
+  await expect(page.getByText("Waiting for payment")).toBeVisible();
+
+  const secondTab = await page.context().newPage();
+  await secondTab.goto(urls.merchant);
+  await page.route("**/*", (route) =>
+    route.request().method() === "GET" ? route.abort() : route.continue(),
+  );
+  await secondTab.getByRole("button", { name: "Cancel request" }).click();
+  await expect(secondTab.getByText("Cancelled")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel request" }).click();
+  await expect(page.getByText("no longer open")).toBeVisible();
 });

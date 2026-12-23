@@ -19,7 +19,7 @@ export const createWallet = async (page: Page, name: string) => {
   await page.getByLabel("Phone number").fill(number);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create wallet" }).click();
-  await page.waitForURL("**/signin");
+  await expect(page.getByText("Account created")).toBeVisible();
   await page.getByLabel("Phone number").fill(number);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -56,7 +56,7 @@ export const createMerchant = async (page: Page, name: string) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Register business" }).click();
-  await page.waitForURL("**/signin");
+  await expect(page.getByText("Account created")).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
