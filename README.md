@@ -29,7 +29,7 @@ Bob uses `2222222222`, `bob@paysim.test` and `bob12345`. Alice's bank account nu
 1. **Deposit.** In the wallet, open Bank transfers, add money, then approve it at the bank.
 2. **Withdraw.** Send money to `500000000001` and watch the held amount settle. Use an unknown account number to see it come back.
 3. **Send.** Pay Bob by phone number.
-4. **Pay a merchant.** Create a request in the merchant app and open its payment page as Alice.
+4. **Pay a merchant.** Create a request in the merchant app and open its payment page as Alice. Then withdraw the money to a bank account.
 5. **Break it.** Start each app in its own terminal with `npx dotenv -- npm run dev --workspace <app>`. Stop `webhook-handler`, approve a deposit, then start it again. The deposit completes on the next retry.
 
 New bank customers verify their email through the bank's simulated inbox.
@@ -90,17 +90,15 @@ A withdrawal runs the other way. The wallet moves the amount from available to h
 - **Balances cannot go negative.** Debits are conditional updates, backed by a database constraint.
 - **Every balance change has a ledger entry** in the same transaction. A user's entries sum to their available plus held balance.
 - **Each event applies once.** Settlement is a conditional state change, so repeated webhooks do nothing.
-- **Events are not lost when the wallet is down.** The bank saves them with the money movement and retries with exponential backoff.
+- **Events are not lost when the wallet is down.** The bank saves them with the money movement and retries with exponential backoff. If it gives up, the wallet asks for them again every minute while a deposit is open.
 - **Payouts are idempotent.** The wallet resubmits any still unsettled after two minutes under the same reference.
 
 ## Limits
 
 This is a simulator, not a template for production.
 
-- The simulated inbox shows every customer's messages to anyone.
-- Sign in attempts are rate limited at the bank, not in the wallet or merchant apps.
-- Merchants can receive money but cannot withdraw it yet.
-- A deposit whose webhook fails all 10 attempts, about 9 minutes, needs its `WebhookDelivery` row set back to `Pending` by hand.
+- Sign in attempts are counted in memory, so the count restarts with the app and is not shared between instances.
+- The simulated inbox stays in the browser that opened the account, for 24 hours. If you lose it before verifying, sign up again with another email.
 
 ## Commands
 
