@@ -1,6 +1,10 @@
 import type { DefaultSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { createAttemptLimiter } from "./attempt-limiter";
+import { TOO_MANY_ATTEMPTS } from "./errors";
 import { verifyPassword } from "./password";
+
+const signInLimiter = createAttemptLimiter({ limit: 5, windowMs: 60_000 });
 
 declare module "next-auth" {
   interface Session {
@@ -47,12 +51,15 @@ export const createAuthOptions = ({
       credentials: { identifier: {}, password: {} },
       async authorize(credentials) {
         if (!credentials?.identifier || !credentials.password) return null;
+        const key = credentials.identifier.trim().toLowerCase();
+        if (!signInLimiter.tryAcquire(key)) throw new Error(TOO_MANY_ATTEMPTS);
         const account = await findAccount(credentials.identifier);
         const matches = await verifyPassword(
           credentials.password,
           account?.password,
         );
         if (!account || !matches) return null;
+        signInLimiter.reset(key);
         return { id: String(account.id), name: account.name };
       },
     }),

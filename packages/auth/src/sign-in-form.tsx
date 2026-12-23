@@ -6,6 +6,7 @@ import { Notice } from "@repo/ui/notice";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import type { InputHTMLAttributes } from "react";
+import { TOO_MANY_ATTEMPTS } from "./errors";
 
 interface SignInFormProps {
   identifier: { label: string } & InputHTMLAttributes<HTMLInputElement>;
@@ -29,9 +30,15 @@ export const SignInForm = ({ identifier }: SignInFormProps) => {
           ...values,
           redirect: false,
         });
-        return result?.ok
-          ? { redirectTo: localPath(params.get("callbackUrl")) }
-          : { error: `${identifier.label} or password is incorrect` };
+        if (result?.ok) {
+          return { redirectTo: localPath(params.get("callbackUrl")) };
+        }
+        return {
+          error:
+            result?.error === TOO_MANY_ATTEMPTS
+              ? "Too many attempts. Wait a minute and try again."
+              : `${identifier.label} or password is incorrect`,
+        };
       }}
     >
       {params.has("created") && (

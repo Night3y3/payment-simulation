@@ -11,7 +11,8 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run"
   },
   "dependencies": {
     "@repo/ui": "*",
@@ -28,6 +29,7 @@
     "@types/react": "^19.3.4",
     "eslint": "^9.8.0",
     "react": "^19.3.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

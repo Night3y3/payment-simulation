@@ -1,1 +1,1 @@
-{ "extends": "@repo/typescript-config/react.json", "include": ["src"] }
+{ "extends": "@repo/typescript-config/react.json", "include": ["src", "test"] }

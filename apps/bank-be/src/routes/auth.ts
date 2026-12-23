@@ -31,7 +31,8 @@ export const authRouter = Router();
 authRouter.use(
   rateLimit({
     windowMs: 60_000,
-    limit: 30,
+    limit: 10,
+    skipSuccessfulRequests: true,
     message: { message: "Too many attempts. Wait a minute and try again." },
   }),
 );
