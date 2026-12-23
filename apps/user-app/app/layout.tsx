@@ -1,25 +1,17 @@
-import "./globals.css";
-import type { Metadata } from "next";
 import "@fontsource-variable/anek-latin";
-import { Providers } from "../provider";
-import { AppbarClient } from "../components/AppbarClient";
+import "@repo/ui/styles.css";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "PaySim Wallet",
-  description: "Simulated digital wallet",
+  title: { default: "PaySim Wallet", template: "%s | PaySim Wallet" },
+  description: "A simulated digital wallet. No real money moves.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}): JSX.Element {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <Providers>
-        <AppbarClient />
-        <body>{children}</body>
-      </Providers>
+    <html lang="en" data-app="wallet">
+      <body>{children}</body>
     </html>
   );
 }
