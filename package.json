@@ -10,6 +10,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "dotenv -- node scripts/test.mjs",
+    "e2e": "dotenv -- npm run e2e --workspace e2e",
     "db:migrate": "dotenv -- npm run db:migrate --workspace @repo/db",
     "db:deploy": "dotenv -- npm run db:deploy --workspace @repo/db",
     "db:check": "dotenv -- npm run db:check --workspace @repo/db",
@@ -29,6 +30,7 @@
   "packageManager": "npm@10.9.4",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ]
 }
