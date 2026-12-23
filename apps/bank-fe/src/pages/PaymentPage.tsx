@@ -26,7 +26,15 @@ export const PaymentPage = () => {
   const [decisionError, setDecisionError] = useState<string>();
   const [pending, setPending] = useState(false);
 
-  if (loadError) return <Notice tone="negative">{loadError}</Notice>;
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-md space-y-6">
+        <h1>We could not open this payment</h1>
+        <Notice tone="negative">{loadError}</Notice>
+        <p>Go back to your wallet and start the deposit again.</p>
+      </div>
+    );
+  }
   if (!payment) return null;
 
   const decide = async (decision: Decision) => {
