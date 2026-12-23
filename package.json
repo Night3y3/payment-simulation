@@ -9,7 +9,7 @@
     "start": "dotenv -- turbo run start",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "dotenv -- turbo run test",
+    "test": "dotenv -- node scripts/test.mjs",
     "db:migrate": "dotenv -- npm run db:migrate --workspace @repo/db",
     "db:deploy": "dotenv -- npm run db:deploy --workspace @repo/db",
     "db:check": "dotenv -- npm run db:check --workspace @repo/db",

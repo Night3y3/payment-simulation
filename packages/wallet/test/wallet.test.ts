@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import {
   failDeposit,
   failWithdrawal,
@@ -11,14 +11,8 @@ import {
   settleWithdrawal,
   transfer,
 } from "../src";
-import {
-  balanceOf,
-  createUser,
-  ledgerTotal,
-  removeCreatedUsers,
-} from "./helpers";
+import { balanceOf, createUser, ledgerTotal } from "./helpers";
 
-afterEach(removeCreatedUsers);
 afterAll(() => db.$disconnect());
 
 const countFulfilled = (results: PromiseSettledResult<unknown>[]) =>
