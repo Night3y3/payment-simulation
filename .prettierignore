@@ -1,0 +1,7 @@
+.next
+.turbo
+dist
+generated
+package-lock.json
+packages/db/prisma/migrations
+next-env.d.ts

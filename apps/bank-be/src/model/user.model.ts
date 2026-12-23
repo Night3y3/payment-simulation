@@ -1,5 +1,5 @@
 import mongoose, { Document, Model, Schema } from "mongoose";
-import jwt from "jsonwebtoken";
+import jwt, { SignOptions } from "jsonwebtoken";
 
 type UserDocument = Document & {
   fullName: Schema.Types.String;
@@ -45,16 +45,14 @@ const userSchema = new Schema(
   {
     collection: "users",
     timestamps: true,
-  }
+  },
 );
 
 userSchema.methods.generateVerificationToken = function () {
-  const user = this;
-
   const verificationToken = jwt.sign(
-    { email: user.email },
+    { email: this.email },
     process.env.JWT_SECRET as string,
-    { expiresIn: process.env.JWT_EXPIRATION }
+    { expiresIn: process.env.JWT_EXPIRATION as SignOptions["expiresIn"] },
   );
 
   return verificationToken;
@@ -62,7 +60,7 @@ userSchema.methods.generateVerificationToken = function () {
 
 const User: Model<UserDocument> = mongoose.model<UserDocument>(
   "User",
-  userSchema
+  userSchema,
 );
 
 export { User };

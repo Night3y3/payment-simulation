@@ -1,21 +1,35 @@
 {
   "name": "@repo/db",
   "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./types": "./src/types.ts"
+  },
   "scripts": {
-    "db:migrate:dev": "npx prisma migrate dev",
-    "studio": "npx prisma studio",
-    "db:generate": "npx prisma generate"
+    "generate": "prisma generate",
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:check": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
+    "db:seed": "prisma generate && tsx prisma/seed.ts",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
-    "@prisma/client": "^5.18.0"
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1"
   },
   "devDependencies": {
-    "prisma": "^5.18.0"
-  },
-  "exports": {
-    "./client": "./index.ts"
-  },
-  "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^22.5.1",
+    "bcrypt": "^6.0.0",
+    "eslint": "^9.8.0",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   }
 }
