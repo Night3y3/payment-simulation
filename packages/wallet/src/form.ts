@@ -1,0 +1,66 @@
+import type { BankClient } from "@repo/shared/bank-client";
+import {
+  accountNumberSchema,
+  BANK_NAME,
+  type CreatePayout,
+} from "@repo/shared/bank-contract";
+import { formatPaise, parseRupees } from "@repo/shared/money";
+import { z, ZodError } from "zod";
+import { WalletError } from "./errors";
+import { submitWithdrawal } from "./withdrawals";
+
+export const rupeesSchema = z.string().transform((value, context) => {
+  const paise = parseRupees(value);
+  if (paise === null) {
+    context.addIssue({
+      code: "custom",
+      message: "Enter an amount between ₹0.01 and ₹1,00,000",
+    });
+    return z.NEVER;
+  }
+  return paise;
+});
+
+export const withdrawalSchema = z.object({
+  amount: rupeesSchema,
+  accountNumber: accountNumberSchema,
+});
+
+export const reportErrors = async <T>(
+  action: () => Promise<T>,
+): Promise<T | { error: string }> => {
+  try {
+    return await action();
+  } catch (error) {
+    if (error instanceof WalletError) return { error: error.message };
+    if (error instanceof ZodError) {
+      return { error: error.issues[0]?.message ?? "Check the form" };
+    }
+    throw error;
+  }
+};
+
+export const sendToBank = async (
+  bank: BankClient,
+  withdrawal: CreatePayout,
+) => {
+  const amount = formatPaise(withdrawal.amount);
+  // The reconciler resubmits withdrawals that did not reach the bank
+  const result = await submitWithdrawal(bank, withdrawal).catch(
+    (error: unknown) => {
+      console.error(error);
+      return "unreachable" as const;
+    },
+  );
+  if (result === "rejected") {
+    return {
+      error: `${BANK_NAME} rejected this withdrawal. Your money is back in your balance.`,
+    };
+  }
+  if (result === "unreachable") {
+    return {
+      success: `${BANK_NAME} is not responding. ${amount} is on hold and will be sent automatically, so there is no need to try again.`,
+    };
+  }
+  return { success: `${amount} is on its way to your bank account` };
+};

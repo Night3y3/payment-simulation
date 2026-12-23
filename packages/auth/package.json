@@ -1,0 +1,35 @@
+{
+  "name": "@repo/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./options": "./src/options.ts",
+    "./password": "./src/password.ts",
+    "./sign-in-form": "./src/sign-in-form.tsx",
+    "./sign-out-button": "./src/sign-out-button.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@repo/ui": "*",
+    "bcrypt": "^6.0.0",
+    "next": "^16.5.3",
+    "next-auth": "^4.24.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^22.5.1",
+    "@types/react": "^19.3.4",
+    "eslint": "^9.8.0",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

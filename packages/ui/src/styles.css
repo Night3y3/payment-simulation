@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: 243 242 248;
+  --surface: 255 255 255;
+  --ink: 30 27 46;
+  --muted: 98 93 120;
+  --line: 217 214 230;
+  --accent: 91 63 166;
+  --accent-soft: 235 230 248;
+  --positive: 22 111 72;
+  --negative: 178 38 52;
+}
+
+:root[data-app="bank"] {
+  --paper: 233 241 233;
+  --ink: 22 36 58;
+  --muted: 80 98 96;
+  --line: 190 209 194;
+  --accent: 31 58 110;
+  --accent-soft: 221 230 238;
+}
+
+:root[data-app="merchant"] {
+  --paper: 236 244 243;
+  --ink: 16 42 42;
+  --muted: 78 103 101;
+  --line: 197 216 213;
+  --accent: 11 93 87;
+  --accent-soft: 214 234 231;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+
+  h1 {
+    @apply text-3xl font-semibold tracking-tight;
+  }
+
+  h2 {
+    @apply text-xl font-semibold;
+  }
+}

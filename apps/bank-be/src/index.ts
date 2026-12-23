@@ -1,19 +1,19 @@
-import express from "express";
-import userRouter from "./routes/user.route";
-import dbConnect from "./db";
+import { db } from "@repo/db/client";
+import { app } from "./app";
+import { config } from "./config";
+import { startScheduler, stopScheduler } from "./scheduler";
 
-const app = express();
-app.use(express.json());
-app.use("/api", userRouter);
-
-const PORT = process.env.PORT || 3000;
-
-dbConnect();
-
-app.get("/", (req, res) => {
-  res.send("Hello World!");
+const server = app.listen(config.port, (error) => {
+  if (error) throw error;
+  console.log(`Bank API listening on port ${config.port}`);
+  startScheduler();
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+const shutdown = () =>
+  server.close(async () => {
+    await stopScheduler();
+    await db.$disconnect();
+  });
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

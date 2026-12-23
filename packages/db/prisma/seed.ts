@@ -1,64 +1,84 @@
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
-const prisma = new PrismaClient();
+import { db } from "../src/client";
 
-async function main() {
-  const alice = await prisma.user.upsert({
-    where: { number: "1111111111" },
+const users = [
+  { name: "Alice", number: "1111111111", password: "alice123", amount: 20_000 },
+  { name: "Bob", number: "2222222222", password: "bob12345", amount: 2_000 },
+];
+
+for (const { name, number, password, amount } of users) {
+  await db.user.upsert({
+    where: { number },
     update: {},
     create: {
-      number: "1111111111",
-      password: await bcrypt.hash("alice", 10),
-      name: "alice",
-      Balance: {
+      name,
+      number,
+      password: await bcrypt.hash(password, 10),
+      balance: { create: { amount, locked: 0 } },
+      ledgerEntries: {
         create: {
-          amount: 20000,
-          locked: 0,
-        },
-      },
-      OnRampTransaction: {
-        create: {
-          startTime: new Date(),
-          status: "Success",
-          amount: 20000,
-          token: "token__1",
-          provider: "HDFC Bank",
+          type: "OpeningBalance",
+          amount,
+          balanceAfter: amount,
+          description: "Opening balance",
         },
       },
     },
   });
-  const bob = await prisma.user.upsert({
-    where: { number: "2222222222" },
-    update: {},
-    create: {
-      number: "2222222222",
-      password: await bcrypt.hash("bob", 10),
-      name: "bob",
-      Balance: {
-        create: {
-          amount: 2000,
-          locked: 0,
-        },
-      },
-      OnRampTransaction: {
-        create: {
-          startTime: new Date(),
-          status: "Failure",
-          amount: 2000,
-          token: "token__2",
-          provider: "HDFC Bank",
-        },
-      },
-    },
-  });
-  console.log({ alice, bob });
 }
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
+
+await db.merchant.upsert({
+  where: { email: "shop@paysim.test" },
+  update: {},
+  create: {
+    email: "shop@paysim.test",
+    name: "Corner Shop",
+    password: await bcrypt.hash("shop12345", 10),
+  },
+});
+
+const BANK_BALANCE = 50_000_00;
+
+const bankCustomers = [
+  {
+    fullName: "Alice",
+    email: "alice@paysim.test",
+    phone: "1111111111",
+    password: "alice123",
+    accountNumber: "500000000001",
+  },
+  {
+    fullName: "Bob",
+    email: "bob@paysim.test",
+    phone: "2222222222",
+    password: "bob12345",
+    accountNumber: "500000000002",
+  },
+];
+
+for (const { password, accountNumber, ...details } of bankCustomers) {
+  await db.bankCustomer.upsert({
+    where: { email: details.email },
+    update: {},
+    create: {
+      ...details,
+      passwordHash: await bcrypt.hash(password, 10),
+      verifiedAt: new Date(),
+      account: {
+        create: {
+          accountNumber,
+          balance: BANK_BALANCE,
+          entries: {
+            create: {
+              amount: BANK_BALANCE,
+              balanceAfter: BANK_BALANCE,
+              description: "Opening deposit",
+            },
+          },
+        },
+      },
+    },
   });
+}
+
+await db.$disconnect();

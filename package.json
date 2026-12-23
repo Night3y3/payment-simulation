@@ -1,24 +1,36 @@
 {
-  "name": "bank-app",
+  "name": "payment-simulation",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
-    "lint": "turbo lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "setup": "node scripts/setup.mjs",
+    "dev": "dotenv -- turbo run dev",
+    "build": "dotenv -- turbo run build",
+    "start": "dotenv -- turbo run start",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "dotenv -- node scripts/test.mjs",
+    "e2e": "dotenv -- npm run e2e --workspace e2e",
+    "db:migrate": "dotenv -- npm run db:migrate --workspace @repo/db",
+    "db:deploy": "dotenv -- npm run db:deploy --workspace @repo/db",
+    "db:check": "dotenv -- npm run db:check --workspace @repo/db",
+    "db:seed": "dotenv -- npm run db:seed --workspace @repo/db",
+    "db:studio": "dotenv -- npm run db:studio --workspace @repo/db",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
-    "@repo/typescript-config": "*",
+    "dotenv-cli": "^11.1.0",
     "prettier": "^3.2.5",
-    "turbo": "latest"
+    "turbo": "^2.11.17"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
-  "packageManager": "npm@10.2.4",
+  "packageManager": "npm@10.9.4",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ]
 }

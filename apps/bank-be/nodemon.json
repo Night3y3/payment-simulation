@@ -1,7 +1,0 @@
-{
-  "verbose": true,
-  "ignore": [],
-  "watch": ["src"],
-  "ext": "ts",
-  "exec": "ts-node ./src/index.ts"
-}

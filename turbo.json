@@ -1,15 +1,45 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["**/.env.*local"],
-  "pipeline": {
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"]
+  "globalEnv": [
+    "BANK_API_KEY",
+    "BANK_API_URL",
+    "BANK_APP_URL",
+    "BANK_JWT_SECRET",
+    "BANK_WEBHOOK_SECRET",
+    "DATABASE_URL",
+    "MERCHANT_APP_URL",
+    "MERCHANT_AUTH_SECRET",
+    "NODE_ENV",
+    "PAYOUT_SETTLEMENT_DELAY_MS",
+    "USER_APP_URL",
+    "USER_AUTH_SECRET",
+    "WALLET_WEBHOOK_URL"
+  ],
+  "globalPassThroughEnv": ["PRISMA_SCHEMA_ENGINE_BINARY"],
+  "tasks": {
+    "generate": {
+      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
+      "outputs": ["generated/**"]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
+    "build": {
+      "dependsOn": ["^generate", "^build"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["generate", "^generate"]
+    },
+    "lint": {},
+    "test": {
+      "dependsOn": ["generate", "^generate"],
+      "cache": false
     },
     "dev": {
+      "dependsOn": ["^generate"],
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "dependsOn": ["build"],
       "cache": false,
       "persistent": true
     }

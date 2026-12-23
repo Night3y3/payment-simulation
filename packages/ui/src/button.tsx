@@ -1,22 +1,28 @@
-"use client";
+import type { ButtonHTMLAttributes } from "react";
 
-import { ReactNode } from "react";
+type Variant = "primary" | "secondary";
 
-interface ButtonProps {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean; // Added disabled prop
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
 }
 
-export const Button = ({ onClick, children, disabled }: ButtonProps) => {
-  return (
-    <button
-      onClick={onClick}
-      type="button"
-      className={`text-white bg-gray-800 hover:bg-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-      disabled={disabled} // Set disabled attribute
-    >
-      {children}
-    </button>
-  );
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-accent text-surface hover:bg-accent/90",
+  secondary: "border border-line bg-surface text-ink hover:border-muted",
 };
+
+export const buttonClass = (variant: Variant = "primary") =>
+  `inline-flex min-h-11 items-center justify-center rounded px-5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]}`;
+
+export const Button = ({
+  variant,
+  className = "",
+  type = "button",
+  ...props
+}: ButtonProps) => (
+  <button
+    type={type}
+    className={`${buttonClass(variant)} ${className}`}
+    {...props}
+  />
+);

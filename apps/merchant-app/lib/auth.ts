@@ -1,48 +1,34 @@
-import GoogleProvider from "next-auth/providers/google";
-import db from "@repo/db/client";
+import { cache } from "react";
+import { createAuthOptions } from "@repo/auth/options";
+import { db } from "@repo/db/client";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
 
-export const authOptions = {
-    providers: [
-        GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID || "",
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET || ""
-        })
-    ],
-    callbacks: {
-      async signIn({ user, account }: {
-        user: {
-          email: string;
-          name: string
-        },
-        account: {
-          provider: "google" | "github"
-        }
-      }) {
-        console.log("hi signin")
-        if (!user || !user.email) {
-          return false;
-        }
+export const authOptions = createAuthOptions({
+  cookieName: "paysim-merchant.session",
+  secret: process.env.MERCHANT_AUTH_SECRET,
+  url: process.env.MERCHANT_APP_URL,
+  findAccount: (email) =>
+    db.merchant.findUnique({
+      where: { email: email.trim().toLowerCase() },
+      select: { id: true, name: true, password: true },
+    }),
+});
 
-        await db.merchant.upsert({
-          select: {
-            id: true
-          },
-          where: {
-            email: user.email
-          },
-          create: {
-            email: user.email,
-            name: user.name,
-            auth_type: account.provider === "google" ? "Google" : "Github" // Use a prisma type here
-          },
-          update: {
-            name: user.name,
-            auth_type: account.provider === "google" ? "Google" : "Github" // Use a prisma type here
-          }
-        });
-
-        return true;
-      }
-    },
-    secret: process.env.NEXTAUTH_SECRET || "secret"
-  }
+export const requireMerchant = cache(async () => {
+  const session = await getServerSession(authOptions);
+  const merchant =
+    session?.user &&
+    (await db.merchant.findUnique({
+      where: { id: Number(session.user.id) },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        balance: true,
+        locked: true,
+      },
+    }));
+  if (!merchant) redirect("/signin");
+  return merchant;
+});
