@@ -31,3 +31,17 @@ it("starts again after a reset", () => {
   limiter.reset("alice");
   expect(limiter.tryAcquire("alice")).toBe(true);
 });
+
+it("drops the oldest account when full", () => {
+  const limiter = createAttemptLimiter({
+    limit: 1,
+    windowMs: 1_000,
+    maxKeys: 2,
+  });
+  attempt(limiter, 1, "alice");
+  attempt(limiter, 1, "bob");
+  attempt(limiter, 1, "carol");
+  expect(limiter.tryAcquire("bob")).toBe(false);
+  expect(limiter.tryAcquire("carol")).toBe(false);
+  expect(limiter.tryAcquire("alice")).toBe(true);
+});

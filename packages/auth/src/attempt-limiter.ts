@@ -1,6 +1,7 @@
 interface LimiterOptions {
   limit: number;
   windowMs: number;
+  maxKeys?: number;
 }
 
 interface Window {
@@ -8,14 +9,18 @@ interface Window {
   expiresAt: number;
 }
 
-const CLEANUP_SIZE = 1_000;
-
-export const createAttemptLimiter = ({ limit, windowMs }: LimiterOptions) => {
+export const createAttemptLimiter = ({
+  limit,
+  windowMs,
+  maxKeys = 10_000,
+}: LimiterOptions) => {
+  // Every window has the same length, so insertion order is expiry order
   const windows = new Map<string, Window>();
 
-  const removeExpired = (now: number) => {
+  const makeRoom = (now: number) => {
     for (const [key, { expiresAt }] of windows) {
-      if (expiresAt <= now) windows.delete(key);
+      if (expiresAt > now && windows.size < maxKeys) return;
+      windows.delete(key);
     }
   };
 
@@ -28,7 +33,8 @@ export const createAttemptLimiter = ({ limit, windowMs }: LimiterOptions) => {
         current.attempts += 1;
         return current.attempts <= limit;
       }
-      if (windows.size >= CLEANUP_SIZE) removeExpired(now);
+      windows.delete(key);
+      makeRoom(now);
       windows.set(key, { attempts: 1, expiresAt: now + windowMs });
       return true;
     },
