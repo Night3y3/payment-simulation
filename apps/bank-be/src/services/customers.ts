@@ -25,7 +25,7 @@ export const registerCustomer = async ({
 }: NewCustomer) => {
   const passwordHash = await bcrypt.hash(password, HASH_ROUNDS);
   try {
-    await db.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       const { id, email } = await tx.bankCustomer.create({
         data: { ...details, passwordHash },
       });
@@ -37,6 +37,7 @@ export const registerCustomer = async ({
           link: `${config.appUrl}/verify?token=${token}`,
         },
       });
+      return id;
     });
   } catch (error) {
     if (
