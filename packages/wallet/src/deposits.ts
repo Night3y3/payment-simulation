@@ -57,3 +57,13 @@ export const failDeposit = async (
   });
   return count ? "applied" : explainUnapplied(token);
 };
+
+export const findStaleDeposits = async (olderThan: Date, limit: number) => {
+  const deposits = await db.onRampTransaction.findMany({
+    where: { status: "Processing", startTime: { lt: olderThan } },
+    orderBy: { startTime: "asc" },
+    take: limit,
+    select: { token: true },
+  });
+  return deposits.map(({ token }) => token);
+};
