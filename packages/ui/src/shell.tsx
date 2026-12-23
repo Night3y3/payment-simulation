@@ -8,7 +8,7 @@ interface ShellProps {
 }
 
 export const Shell = ({ brand, nav, account, children }: ShellProps) => (
-  <div className="min-h-screen">
+  <div className="flex min-h-screen flex-col">
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
         <p className="py-4 text-lg font-bold text-accent">{brand}</p>
@@ -23,9 +23,12 @@ export const Shell = ({ brand, nav, account, children }: ShellProps) => (
         {account && <div className="ml-auto py-3">{account}</div>}
       </div>
     </header>
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       {children}
     </main>
+    <footer className="mx-auto w-full max-w-5xl px-4 pb-6 text-sm text-muted sm:px-6">
+      This is a simulation. No real money moves.
+    </footer>
   </div>
 );
 

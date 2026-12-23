@@ -16,9 +16,39 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", {
 
 const amountCell = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
 
-export const Statement = ({ entries }: { entries: StatementEntry[] }) => (
-  <div className="overflow-x-auto border border-line bg-surface">
-    <table className="w-full min-w-[40rem] border-collapse [&_td+td]:border-l [&_td]:border-line [&_th+th]:border-l [&_th]:border-line">
+interface StatementProps {
+  entries: StatementEntry[];
+}
+
+const StatementList = ({ entries }: StatementProps) => (
+  <ul className="divide-y divide-line border border-line bg-surface sm:hidden">
+    {entries.map(({ id, amount, balanceAfter, description, createdAt }) => (
+      <li key={id} className="flex justify-between gap-4 px-3 py-2.5">
+        <div>
+          <p className="font-medium">{description}</p>
+          <p className="text-sm text-muted">
+            {dateFormat.format(new Date(createdAt))}
+          </p>
+        </div>
+        <div className="whitespace-nowrap text-right tabular-nums">
+          <p
+            className={`font-medium ${amount < 0 ? "text-negative" : "text-positive"}`}
+          >
+            {amount > 0 && "+"}
+            {formatPaise(amount)}
+          </p>
+          <p className="text-sm text-muted">
+            Balance {formatPaise(balanceAfter)}
+          </p>
+        </div>
+      </li>
+    ))}
+  </ul>
+);
+
+const StatementTable = ({ entries }: StatementProps) => (
+  <div className="hidden border border-line bg-surface sm:block">
+    <table className="w-full border-collapse [&_td+td]:border-l [&_td]:border-line [&_th+th]:border-l [&_th]:border-line">
       <thead className="border-b-2 border-accent text-left text-accent">
         <tr>
           <th className="px-3 py-2.5 font-semibold">Date</th>
@@ -49,4 +79,11 @@ export const Statement = ({ entries }: { entries: StatementEntry[] }) => (
       </tbody>
     </table>
   </div>
+);
+
+export const Statement = (props: StatementProps) => (
+  <>
+    <StatementList {...props} />
+    <StatementTable {...props} />
+  </>
 );

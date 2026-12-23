@@ -132,6 +132,21 @@ describe("reconciler", () => {
     expect(references).not.toContain(recent.reference);
   });
 
+  it("keeps going when one withdrawal cannot be submitted", async () => {
+    const [stuck, next] = await Promise.all([
+      createWithdrawal(),
+      createWithdrawal(),
+    ]);
+    await Promise.all([backdate(stuck.reference), backdate(next.reference)]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const submitPayout = vi.fn(async ({ reference }: { reference: string }) => {
+      if (reference === stuck.reference) throw new Error("HTTP 500");
+      return reference === next.reference ? "rejected" : "accepted";
+    });
+    await reconcileWithdrawals({ submitPayout }, new Date(1));
+    expect(await getBalance(next.userId)).toEqual({ amount: 500, locked: 0 });
+  });
+
   it("returns the money when the bank rejects a payout", async () => {
     const { userId, reference } = await createWithdrawal();
     await backdate(reference);
