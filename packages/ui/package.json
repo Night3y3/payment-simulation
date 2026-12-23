@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings 0"
   },
   "peerDependencies": {
+    "next": "^14.2.35",
     "react": "^18.3.1"
   },
   "devDependencies": {
@@ -21,5 +22,10 @@
     "@types/react": "^18.3.3",
     "eslint": "^9.8.0",
     "typescript": "^5.9.3"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
   }
 }

@@ -3,7 +3,9 @@ import { MAX_AMOUNT } from "./money";
 
 export const amountSchema = z.number().int().positive().max(MAX_AMOUNT);
 
-export const accountNumberSchema = z.string().regex(/^\d{12}$/);
+export const accountNumberSchema = z
+  .string()
+  .regex(/^\d{12}$/, "Enter a 12-digit account number");
 
 export const createPaymentSchema = z.object({
   amount: amountSchema,
