@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
+import type { BankClient } from "@repo/shared/bank-client";
+import type { CreatePayout } from "@repo/shared/bank-contract";
 import type { SettlementResult } from "./deposits";
 import {
   assertAmount,
@@ -75,3 +77,22 @@ export const failWithdrawal = (reference: string, failureReason: string) =>
     (tx, { userId, amount }) =>
       updateBalance(tx, userId, { amount, locked: -amount }),
   );
+
+export const submitWithdrawal = async (
+  bank: Pick<BankClient, "submitPayout">,
+  { reference, accountNumber, amount }: CreatePayout,
+) => {
+  const result = await bank.submitPayout({ reference, accountNumber, amount });
+  if (result === "rejected") {
+    await failWithdrawal(reference, "The bank rejected this withdrawal");
+  }
+  return result;
+};
+
+export const findStaleWithdrawals = (olderThan: Date, limit: number) =>
+  db.offRampTransaction.findMany({
+    where: { status: "Processing", startTime: { lt: olderThan } },
+    orderBy: { startTime: "asc" },
+    take: limit,
+    select: { reference: true, accountNumber: true, amount: true },
+  });

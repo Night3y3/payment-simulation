@@ -1,0 +1,39 @@
+import {
+  paymentCreatedSchema,
+  type CreatePayment,
+  type CreatePayout,
+} from "./bank-contract";
+
+const REQUEST_TIMEOUT_MS = 5_000;
+
+export const createBankClient = (baseUrl: string, apiKey: string) => {
+  const post = (path: string, body: object) =>
+    fetch(new URL(`/api/gateway/${path}`, baseUrl), {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+  return {
+    createPayment: async (payment: CreatePayment) => {
+      const response = await post("payments", payment);
+      if (!response.ok) {
+        throw new Error(`Bank answered with HTTP ${response.status}`);
+      }
+      return paymentCreatedSchema.parse(await response.json());
+    },
+
+    submitPayout: async (payout: CreatePayout) => {
+      const response = await post("payouts", payout);
+      if (response.ok) return "accepted";
+      if (response.status === 400) return "rejected";
+      throw new Error(`Bank answered with HTTP ${response.status}`);
+    },
+  };
+};
+
+export type BankClient = ReturnType<typeof createBankClient>;
