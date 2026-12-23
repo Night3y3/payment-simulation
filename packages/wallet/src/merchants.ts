@@ -1,6 +1,6 @@
 import { db } from "@repo/db/client";
 import { isUniqueViolation, WalletError } from "./errors";
-import { assertAmount, postEntry } from "./ledger";
+import { assertAmount, postEntry, updateMerchantBalance } from "./ledger";
 
 const RECENT_REQUESTS = 50;
 
@@ -68,8 +68,12 @@ export const payPaymentRequest = (userId: number, id: string) =>
       amount: -amount,
       description,
     });
-    await tx.merchant.update({
-      where: { id: merchantId },
-      data: { balance: { increment: amount } },
-    });
+    await updateMerchantBalance(tx, merchantId, { amount });
+  });
+
+export const getMerchantWithdrawals = (merchantId: number, limit = 10) =>
+  db.offRampTransaction.findMany({
+    where: { merchantId },
+    orderBy: { startTime: "desc" },
+    take: limit,
   });

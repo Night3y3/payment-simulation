@@ -85,21 +85,26 @@ model OffRampTransaction {
   amount        Int
   startTime     DateTime   @default(now())
   failureReason String?
-  userId        Int
-  user          User       @relation(fields: [userId], references: [id])
+  userId        Int?
+  user          User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  merchantId    Int?
+  merchant      Merchant?  @relation(fields: [merchantId], references: [id], onDelete: Restrict)
 
   @@index([userId, startTime(sort: Desc)])
+  @@index([merchantId, startTime(sort: Desc)])
   @@index([status, startTime])
   @@schema("public")
 }
 
 model Merchant {
-  id              Int              @id @default(autoincrement())
-  email           String           @unique
+  id              Int                  @id @default(autoincrement())
+  email           String               @unique
   name            String?
   password        String
-  balance         Int              @default(0)
+  balance         Int                  @default(0)
+  locked          Int                  @default(0)
   paymentRequests PaymentRequest[]
+  offRamps        OffRampTransaction[]
 
   @@schema("public")
 }

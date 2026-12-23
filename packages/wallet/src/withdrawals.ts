@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
+import type { OffRampTransaction } from "@repo/db/types";
 import type { BankClient } from "@repo/shared/bank-client";
 import type { CreatePayout } from "@repo/shared/bank-contract";
 import type { SettlementResult } from "./deposits";
@@ -7,20 +8,33 @@ import {
   assertAmount,
   recordEntry,
   updateBalance,
+  updateMerchantBalance,
   type Transaction,
 } from "./ledger";
 
-type WithdrawalRequest = {
-  userId: number;
-  accountNumber: string;
-  amount: number;
+type Owner =
+  { userId: number; merchantId?: null } | { userId?: null; merchantId: number };
+
+type WithdrawalRequest = Owner & { accountNumber: string; amount: number };
+
+const updateOwnerBalance = (
+  tx: Transaction,
+  {
+    userId,
+    merchantId,
+  }: { userId?: number | null; merchantId?: number | null },
+  change: { amount?: number; locked?: number },
+) => {
+  if (userId) return updateBalance(tx, userId, change);
+  if (merchantId) return updateMerchantBalance(tx, merchantId, change);
+  throw new Error("A withdrawal must belong to a user or a merchant");
 };
 
 export const requestWithdrawal = async (request: WithdrawalRequest) => {
-  assertAmount(request.amount);
-  const { userId, amount } = request;
+  const { amount } = request;
+  assertAmount(amount);
   return db.$transaction(async (tx) => {
-    await updateBalance(tx, userId, { amount: -amount, locked: amount });
+    await updateOwnerBalance(tx, request, { amount: -amount, locked: amount });
     return tx.offRampTransaction.create({
       data: { ...request, reference: randomUUID() },
       select: { reference: true, accountNumber: true, amount: true },
@@ -31,10 +45,7 @@ export const requestWithdrawal = async (request: WithdrawalRequest) => {
 const finishWithdrawal = async (
   reference: string,
   data: { status: "Success" | "Failure"; failureReason?: string },
-  apply: (
-    tx: Transaction,
-    withdrawal: { userId: number; amount: number; accountNumber: string },
-  ) => Promise<unknown>,
+  apply: (tx: Transaction, withdrawal: OffRampTransaction) => Promise<unknown>,
 ): Promise<SettlementResult> => {
   const applied = await db.$transaction(async (tx) => {
     const [withdrawal] = await tx.offRampTransaction.updateManyAndReturn({
@@ -52,30 +63,33 @@ const finishWithdrawal = async (
 };
 
 export const settleWithdrawal = (reference: string) =>
-  finishWithdrawal(
-    reference,
-    { status: "Success" },
-    async (tx, { userId, amount, accountNumber }) => {
-      const balance = await updateBalance(tx, userId, { locked: -amount });
-      await recordEntry(
-        tx,
-        {
-          userId,
-          type: "Withdrawal",
-          amount: -amount,
-          description: `To account ending ${accountNumber.slice(-4)}`,
-        },
-        balance,
-      );
-    },
-  );
+  finishWithdrawal(reference, { status: "Success" }, async (tx, withdrawal) => {
+    const { userId, amount, accountNumber } = withdrawal;
+    const balance = await updateOwnerBalance(tx, withdrawal, {
+      locked: -amount,
+    });
+    if (!userId) return;
+    await recordEntry(
+      tx,
+      {
+        userId,
+        type: "Withdrawal",
+        amount: -amount,
+        description: `To account ending ${accountNumber.slice(-4)}`,
+      },
+      balance,
+    );
+  });
 
 export const failWithdrawal = (reference: string, failureReason: string) =>
   finishWithdrawal(
     reference,
     { status: "Failure", failureReason },
-    (tx, { userId, amount }) =>
-      updateBalance(tx, userId, { amount, locked: -amount }),
+    (tx, withdrawal) =>
+      updateOwnerBalance(tx, withdrawal, {
+        amount: withdrawal.amount,
+        locked: -withdrawal.amount,
+      }),
   );
 
 export const submitWithdrawal = async (

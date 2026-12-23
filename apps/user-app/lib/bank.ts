@@ -1,16 +1,8 @@
-import { createBankClient } from "@repo/shared/bank-client";
+import { createBankClientFromEnv } from "@repo/shared/bank-client";
 
-const requireEnv = (name: string) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-};
+const { USER_APP_URL } = process.env;
+if (!USER_APP_URL) throw new Error("USER_APP_URL is not set");
 
-export const DEPOSIT_RETURN_URL = `${requireEnv("USER_APP_URL")}/transfer`;
+export const DEPOSIT_RETURN_URL = `${USER_APP_URL}/transfer`;
 
-export const BANK_NAME = "Passbook Bank";
-
-export const bank = createBankClient(
-  requireEnv("BANK_API_URL"),
-  requireEnv("BANK_API_KEY"),
-);
+export const bank = createBankClientFromEnv();

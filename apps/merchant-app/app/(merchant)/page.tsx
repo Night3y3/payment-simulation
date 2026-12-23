@@ -1,14 +1,13 @@
-import { SignOutButton } from "@repo/auth/sign-out-button";
 import type { PaymentRequestStatus } from "@repo/db/types";
 import { formatPaise } from "@repo/shared/money";
 import { ActionForm } from "@repo/ui/action-form";
+import { Balance } from "@repo/ui/balance";
 import { Field } from "@repo/ui/field";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
-import { Shell } from "@repo/ui/shell";
 import { getPaymentRequests } from "@repo/wallet";
-import { RequestActions } from "../components/RequestActions";
-import { requestPayment } from "../lib/actions";
-import { requireMerchant } from "../lib/auth";
+import { RequestActions } from "../../components/RequestActions";
+import { requestPayment } from "../../lib/actions";
+import { requireMerchant } from "../../lib/auth";
 
 const STATUS: Record<
   PaymentRequestStatus,
@@ -25,15 +24,16 @@ export default async function PaymentsPage() {
   const isWaiting = requests.some(({ status }) => status === "Open");
 
   return (
-    <Shell brand="PaySim Merchant" account={<SignOutButton />}>
+    <>
       {isWaiting && <RefreshWhilePending />}
       <h1>{merchant.name ?? merchant.email}</h1>
       <div className="mt-8 grid gap-12 md:grid-cols-[18rem_1fr]">
         <div>
-          <p className="text-muted">Received so far</p>
-          <p className="mb-10 text-4xl font-semibold tabular-nums tracking-tight">
-            {formatPaise(merchant.balance)}
-          </p>
+          <Balance
+            label="Available to withdraw"
+            amount={merchant.balance}
+            locked={merchant.locked}
+          />
           <h2 className="mb-4">Request a payment</h2>
           <ActionForm action={requestPayment} submitLabel="Create request">
             <Field
@@ -84,6 +84,6 @@ export default async function PaymentsPage() {
           )}
         </section>
       </div>
-    </Shell>
+    </>
   );
 }

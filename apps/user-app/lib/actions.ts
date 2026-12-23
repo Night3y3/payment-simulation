@@ -1,7 +1,7 @@
 "use server";
 
 import { hashPassword, newPasswordSchema } from "@repo/auth/password";
-import { accountNumberSchema } from "@repo/shared/bank-contract";
+import { BANK_NAME } from "@repo/shared/bank-contract";
 import { formatPaise } from "@repo/shared/money";
 import type { FormValues } from "@repo/ui/action-form";
 import {
@@ -9,15 +9,19 @@ import {
   payPaymentRequest,
   registerUser,
   requestWithdrawal,
-  submitWithdrawal,
   transfer,
   WalletError,
 } from "@repo/wallet";
-import { reportErrors, rupeesSchema } from "@repo/wallet/form";
+import {
+  reportErrors,
+  rupeesSchema,
+  sendToBank,
+  withdrawalSchema,
+} from "@repo/wallet/form";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "./auth";
-import { bank, BANK_NAME, DEPOSIT_RETURN_URL } from "./bank";
+import { bank, DEPOSIT_RETURN_URL } from "./bank";
 
 const phoneNumber = z.string().regex(/^\d{10}$/, "Enter a 10-digit number");
 
@@ -27,10 +31,6 @@ const signUpSchema = z.object({
   password: newPasswordSchema,
 });
 const depositSchema = z.object({ amount: rupeesSchema });
-const withdrawalSchema = z.object({
-  amount: rupeesSchema,
-  accountNumber: accountNumberSchema,
-});
 const transferSchema = z.object({
   amount: rupeesSchema,
   toNumber: phoneNumber,
@@ -75,19 +75,9 @@ export const withdraw = async (values: FormValues) => {
       userId: user.id,
       ...withdrawalSchema.parse(values),
     });
-    // The reconciler resubmits withdrawals that did not reach the bank
-    const result = await submitWithdrawal(bank, withdrawal).catch(
-      console.error,
-    );
+    const result = await sendToBank(bank, withdrawal);
     revalidatePath("/", "layout");
-    if (result === "rejected") {
-      return {
-        error: `${BANK_NAME} rejected this withdrawal. Your money is back in your wallet.`,
-      };
-    }
-    return {
-      success: `${formatPaise(withdrawal.amount)} is on its way to your bank account`,
-    };
+    return result;
   });
 };
 
