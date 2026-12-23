@@ -9,8 +9,12 @@ export const reconcileWithdrawals = async (
   bank: Pick<BankClient, "submitPayout">,
   olderThan = new Date(Date.now() - STALE_AFTER_MS),
 ) => {
-  for (const withdrawal of await findStaleWithdrawals(olderThan, BATCH_SIZE)) {
-    await submitWithdrawal(bank, withdrawal);
+  const withdrawals = await findStaleWithdrawals(olderThan, BATCH_SIZE);
+  const results = await Promise.allSettled(
+    withdrawals.map((withdrawal) => submitWithdrawal(bank, withdrawal)),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") console.error(result.reason);
   }
 };
 

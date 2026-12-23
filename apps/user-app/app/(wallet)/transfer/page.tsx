@@ -67,6 +67,7 @@ export default async function TransferPage() {
                 pattern="\d{12}"
                 title="12 digits"
                 autoComplete="off"
+                hint={`Shown on your account page at ${BANK_NAME}.`}
               />
             </ActionForm>
           </div>

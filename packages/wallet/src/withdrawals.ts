@@ -86,6 +86,7 @@ export const submitWithdrawal = async (
   if (result === "rejected") {
     await failWithdrawal(reference, "The bank rejected this withdrawal");
   }
+  return result;
 };
 
 export const findStaleWithdrawals = (olderThan: Date, limit: number) =>
