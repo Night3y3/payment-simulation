@@ -30,7 +30,7 @@ export const signUp = async (values: FormValues) =>
       ...details,
       passwordHash: await hashPassword(password),
     });
-    return { redirectTo: "/signin" };
+    return { redirectTo: "/signin?created=1" };
   });
 
 export const requestPayment = async (values: FormValues) => {
