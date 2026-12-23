@@ -15,7 +15,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { z, ZodError } from "zod";
 import { requireUser } from "./auth";
-import { bank, BANK_NAME } from "./bank";
+import { bank, BANK_NAME, DEPOSIT_RETURN_URL } from "./bank";
 
 const phoneNumber = z.string().regex(/^\d{10}$/, "Enter a 10-digit number");
 
@@ -62,7 +62,7 @@ export const signUp = async (values: FormValues) =>
       ...details,
       passwordHash: await hashPassword(password),
     });
-    return { redirectTo: "/signin" };
+    return { redirectTo: "/signin?created=1" };
   });
 
 export const addMoney = async (values: FormValues) => {
@@ -72,7 +72,7 @@ export const addMoney = async (values: FormValues) => {
     const payment = await bank
       .createPayment({
         amount,
-        returnUrl: `${process.env.USER_APP_URL}/transfer`,
+        returnUrl: DEPOSIT_RETURN_URL,
       })
       .catch(() => {
         throw new WalletError(`${BANK_NAME} is not responding. Try again.`);
@@ -95,8 +95,15 @@ export const withdraw = async (values: FormValues) => {
       ...withdrawalSchema.parse(values),
     });
     // The reconciler resubmits withdrawals that did not reach the bank
-    await submitWithdrawal(bank, withdrawal).catch(console.error);
+    const result = await submitWithdrawal(bank, withdrawal).catch(
+      console.error,
+    );
     revalidatePath("/", "layout");
+    if (result === "rejected") {
+      return {
+        error: `${BANK_NAME} rejected this withdrawal. Your money is back in your wallet.`,
+      };
+    }
     return {
       success: `${formatPaise(withdrawal.amount)} is on its way to your bank account`,
     };

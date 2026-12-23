@@ -2,6 +2,7 @@
 
 import { ActionForm } from "@repo/ui/action-form";
 import { Field } from "@repo/ui/field";
+import { Notice } from "@repo/ui/notice";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import type { InputHTMLAttributes } from "react";
@@ -18,7 +19,7 @@ const localPath = (target: string | null) => {
 };
 
 export const SignInForm = ({ identifier }: SignInFormProps) => {
-  const callbackUrl = useSearchParams().get("callbackUrl");
+  const params = useSearchParams();
 
   return (
     <ActionForm
@@ -29,10 +30,13 @@ export const SignInForm = ({ identifier }: SignInFormProps) => {
           redirect: false,
         });
         return result?.ok
-          ? { redirectTo: localPath(callbackUrl) }
+          ? { redirectTo: localPath(params.get("callbackUrl")) }
           : { error: `${identifier.label} or password is incorrect` };
       }}
     >
+      {params.has("created") && (
+        <Notice tone="positive">Account created. Sign in to continue.</Notice>
+      )}
       <Field name="identifier" {...identifier} />
       <Field
         label="Password"
