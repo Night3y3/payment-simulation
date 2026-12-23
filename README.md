@@ -100,7 +100,7 @@ This is a simulator, not a template for production.
 - The simulated inbox shows every customer's messages to anyone.
 - Sign in attempts are rate limited at the bank, not in the wallet or merchant apps.
 - Merchants can receive money but cannot withdraw it yet.
-- A deposit whose webhook fails all 10 attempts, about 17 minutes, needs its `WebhookDelivery` row set back to `Pending` by hand.
+- A deposit whose webhook fails all 10 attempts, about 9 minutes, needs its `WebhookDelivery` row set back to `Pending` by hand.
 
 ## Commands
 
