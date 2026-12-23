@@ -8,6 +8,7 @@ const LABELS: Record<LedgerEntry["type"], string> = {
   Withdrawal: "Withdrawn to bank",
   TransferIn: "Received",
   TransferOut: "Sent",
+  MerchantPayment: "Paid",
 };
 
 export const EntryList = ({ entries }: { entries: LedgerEntry[] }) => {

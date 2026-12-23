@@ -27,6 +27,16 @@ for (const { name, number, password, amount } of users) {
   });
 }
 
+await db.merchant.upsert({
+  where: { email: "shop@paysim.test" },
+  update: {},
+  create: {
+    email: "shop@paysim.test",
+    name: "Corner Shop",
+    password: await bcrypt.hash("shop12345", 10),
+  },
+});
+
 const BANK_BALANCE = 50_000_00;
 
 const bankCustomers = [
