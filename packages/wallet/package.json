@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./form": "./src/form.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -13,7 +14,8 @@
   },
   "dependencies": {
     "@repo/db": "*",
-    "@repo/shared": "*"
+    "@repo/shared": "*",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

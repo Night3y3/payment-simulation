@@ -11,18 +11,20 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.2.0",
+    "@repo/auth": "*",
     "@repo/db": "*",
+    "@repo/shared": "*",
     "@repo/ui": "*",
-    "bcrypt": "^6.0.0",
+    "@repo/wallet": "*",
     "next": "^14.2.35",
     "next-auth": "^4.24.15",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
-    "@types/bcrypt": "^6.0.0",
     "@types/node": "^22.5.1",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

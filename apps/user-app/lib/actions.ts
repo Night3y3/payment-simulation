@@ -2,61 +2,42 @@
 
 import { hashPassword, newPasswordSchema } from "@repo/auth/password";
 import { accountNumberSchema } from "@repo/shared/bank-contract";
-import { formatPaise, parseRupees } from "@repo/shared/money";
-import type { ActionResult, FormValues } from "@repo/ui/action-form";
+import { formatPaise } from "@repo/shared/money";
+import type { FormValues } from "@repo/ui/action-form";
 import {
   openDeposit,
+  payPaymentRequest,
   registerUser,
   requestWithdrawal,
   submitWithdrawal,
   transfer,
   WalletError,
 } from "@repo/wallet";
+import { reportErrors, rupeesSchema } from "@repo/wallet/form";
 import { revalidatePath } from "next/cache";
-import { z, ZodError } from "zod";
+import { z } from "zod";
 import { requireUser } from "./auth";
 import { bank, BANK_NAME, DEPOSIT_RETURN_URL } from "./bank";
 
 const phoneNumber = z.string().regex(/^\d{10}$/, "Enter a 10-digit number");
-
-const rupees = z.string().transform((value, context) => {
-  const paise = parseRupees(value);
-  if (paise === null) {
-    context.addIssue({
-      code: "custom",
-      message: "Enter an amount between ₹0.01 and ₹1,00,000",
-    });
-    return z.NEVER;
-  }
-  return paise;
-});
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(80),
   number: phoneNumber,
   password: newPasswordSchema,
 });
-const depositSchema = z.object({ amount: rupees });
+const depositSchema = z.object({ amount: rupeesSchema });
 const withdrawalSchema = z.object({
-  amount: rupees,
+  amount: rupeesSchema,
   accountNumber: accountNumberSchema,
 });
-const transferSchema = z.object({ amount: rupees, toNumber: phoneNumber });
-
-const run = async (
-  action: () => Promise<ActionResult>,
-): Promise<ActionResult> => {
-  try {
-    return await action();
-  } catch (error) {
-    if (error instanceof WalletError) return { error: error.message };
-    if (error instanceof ZodError) return { error: error.issues[0]?.message };
-    throw error;
-  }
-};
+const transferSchema = z.object({
+  amount: rupeesSchema,
+  toNumber: phoneNumber,
+});
 
 export const signUp = async (values: FormValues) =>
-  run(async () => {
+  reportErrors(async () => {
     const { password, ...details } = signUpSchema.parse(values);
     await registerUser({
       ...details,
@@ -67,7 +48,7 @@ export const signUp = async (values: FormValues) =>
 
 export const addMoney = async (values: FormValues) => {
   const user = await requireUser("/transfer");
-  return run(async () => {
+  return reportErrors(async () => {
     const { amount } = depositSchema.parse(values);
     const payment = await bank
       .createPayment({
@@ -89,7 +70,7 @@ export const addMoney = async (values: FormValues) => {
 
 export const withdraw = async (values: FormValues) => {
   const user = await requireUser("/transfer");
-  return run(async () => {
+  return reportErrors(async () => {
     const withdrawal = await requestWithdrawal({
       userId: user.id,
       ...withdrawalSchema.parse(values),
@@ -112,7 +93,7 @@ export const withdraw = async (values: FormValues) => {
 
 export const sendMoney = async (values: FormValues) => {
   const user = await requireUser("/p2p");
-  return run(async () => {
+  return reportErrors(async () => {
     const { amount, toNumber } = transferSchema.parse(values);
     const { recipient } = await transfer({
       fromUserId: user.id,
@@ -121,5 +102,14 @@ export const sendMoney = async (values: FormValues) => {
     });
     revalidatePath("/", "layout");
     return { success: `Sent ${formatPaise(amount)} to ${recipient}` };
+  });
+};
+
+export const payRequest = async (id: string) => {
+  const user = await requireUser(`/pay/${id}`);
+  return reportErrors(async () => {
+    await payPaymentRequest(user.id, z.string().uuid().parse(id));
+    revalidatePath("/", "layout");
+    return {};
   });
 };

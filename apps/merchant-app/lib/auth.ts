@@ -1,32 +1,28 @@
-import type { NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
+import { cache } from "react";
+import { createAuthOptions } from "@repo/auth/options";
 import { db } from "@repo/db/client";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
 
-export const authOptions: NextAuthOptions = {
+export const authOptions = createAuthOptions({
+  cookieName: "paysim-merchant.session",
   secret: process.env.MERCHANT_AUTH_SECRET,
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  url: process.env.MERCHANT_APP_URL,
+  findAccount: (email) =>
+    db.merchant.findUnique({
+      where: { email: email.trim().toLowerCase() },
+      select: { id: true, name: true, password: true },
     }),
-  ],
-  callbacks: {
-    async signIn({ user, account }) {
-      if (!user.email) return false;
+});
 
-      const profile = {
-        name: user.name,
-        auth_type:
-          account?.provider === "google"
-            ? ("Google" as const)
-            : ("Github" as const),
-      };
-      await db.merchant.upsert({
-        where: { email: user.email },
-        create: { email: user.email, ...profile },
-        update: profile,
-      });
-      return true;
-    },
-  },
-};
+export const requireMerchant = cache(async () => {
+  const session = await getServerSession(authOptions);
+  const merchant =
+    session?.user &&
+    (await db.merchant.findUnique({
+      where: { id: Number(session.user.id) },
+      select: { id: true, name: true, email: true, balance: true },
+    }));
+  if (!merchant) redirect("/signin");
+  return merchant;
+});
