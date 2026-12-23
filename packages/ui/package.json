@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./styles.css": "./src/styles.css",
+    "./tailwind-preset": "./tailwind-preset.cjs",
     "./*": "./src/*.tsx"
   },
   "scripts": {

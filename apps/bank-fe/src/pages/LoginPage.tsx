@@ -1,0 +1,43 @@
+import { Button } from "@repo/ui/button";
+import { Field } from "@repo/ui/field";
+import { Notice } from "@repo/ui/notice";
+import { FormPage } from "@repo/ui/shell";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { post } from "../api";
+import { useSubmit } from "../use-submit";
+
+export const LoginPage = () => {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const { error, pending, onSubmit } = useSubmit(async (values) => {
+    await post("/auth/login", values);
+    navigate(state?.from ?? "/", { replace: true });
+  });
+
+  return (
+    <FormPage title="Sign in to Passbook Bank">
+      <form onSubmit={onSubmit} className="space-y-5">
+        {state?.verified && (
+          <Notice tone="positive">Email verified. Your account is open.</Notice>
+        )}
+        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+        />
+        {error && <Notice tone="negative">{error}</Notice>}
+        <Button type="submit" disabled={pending} className="w-full">
+          Sign in
+        </Button>
+      </form>
+      <p className="mt-6 text-muted">
+        No account yet?{" "}
+        <Link to="/signup" className="font-medium text-accent underline">
+          Open an account
+        </Link>
+      </p>
+    </FormPage>
+  );
+};
