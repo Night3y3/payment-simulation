@@ -13,13 +13,13 @@
     "lint": "eslint . --max-warnings 0"
   },
   "peerDependencies": {
-    "next": "^14.2.35",
-    "react": "^18.3.1"
+    "next": "^16.5.3",
+    "react": "^19.3.1"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
-    "@types/react": "^18.3.3",
+    "@types/react": "^19.3.4",
     "eslint": "^9.8.0",
     "typescript": "^5.9.3"
   },

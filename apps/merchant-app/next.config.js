@@ -9,11 +9,5 @@ module.exports = {
     "@repo/ui",
     "@repo/wallet",
   ],
-  experimental: {
-    serverComponentsExternalPackages: [
-      "@prisma/adapter-pg",
-      "@prisma/client",
-      "bcrypt",
-    ],
-  },
+  serverExternalPackages: ["@prisma/adapter-pg", "@prisma/client", "bcrypt"],
 };

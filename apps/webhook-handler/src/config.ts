@@ -3,9 +3,9 @@ import { z } from "zod";
 const environment = z
   .object({
     BANK_API_KEY: z.string().min(16),
-    BANK_API_URL: z.string().url(),
+    BANK_API_URL: z.url(),
     BANK_WEBHOOK_SECRET: z.string().min(16),
-    WALLET_WEBHOOK_URL: z.string().url(),
+    WALLET_WEBHOOK_URL: z.url(),
   })
   .parse(process.env);
 

@@ -108,7 +108,7 @@ export const sendMoney = async (values: FormValues) => {
 export const payRequest = async (id: string) => {
   const user = await requireUser(`/pay/${id}`);
   return reportErrors(async () => {
-    await payPaymentRequest(user.id, z.string().uuid().parse(id));
+    await payPaymentRequest(user.id, z.uuid().parse(id));
     revalidatePath("/", "layout");
     return {};
   });

@@ -16,18 +16,18 @@
   "dependencies": {
     "@repo/ui": "*",
     "bcrypt": "^6.0.0",
-    "next": "^14.2.35",
+    "next": "^16.5.3",
     "next-auth": "^4.24.15",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^22.5.1",
-    "@types/react": "^18.3.3",
+    "@types/react": "^19.3.4",
     "eslint": "^9.8.0",
-    "react": "^18.3.1",
+    "react": "^19.3.1",
     "typescript": "^5.9.3"
   }
 }

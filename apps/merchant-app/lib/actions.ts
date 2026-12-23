@@ -15,7 +15,7 @@ import { requireMerchant } from "./auth";
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your business name").max(80),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")),
   password: newPasswordSchema,
 });
 const paymentRequestSchema = z.object({
@@ -46,7 +46,7 @@ export const requestPayment = async (values: FormValues) => {
 export const cancelRequest = async (id: string) => {
   const merchant = await requireMerchant();
   return reportErrors(async () => {
-    await cancelPaymentRequest(merchant.id, z.string().uuid().parse(id));
+    await cancelPaymentRequest(merchant.id, z.uuid().parse(id));
     revalidatePath("/");
     return {};
   });
