@@ -8,7 +8,11 @@ import {
   verifyCustomer,
 } from "../services/customers";
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email");
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Enter a valid email"));
 
 const signupSchema = z.object({
   fullName: z.string().trim().min(1, "Enter your name").max(80),

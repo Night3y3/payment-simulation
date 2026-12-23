@@ -3,12 +3,12 @@ import { z } from "zod";
 const environment = z
   .object({
     BANK_API_KEY: z.string().min(16),
-    BANK_API_URL: z.string().url(),
-    BANK_APP_URL: z.string().url(),
+    BANK_API_URL: z.url(),
+    BANK_APP_URL: z.url(),
     BANK_JWT_SECRET: z.string().min(16),
     BANK_WEBHOOK_SECRET: z.string().min(16),
     PAYOUT_SETTLEMENT_DELAY_MS: z.coerce.number().int().nonnegative(),
-    WALLET_WEBHOOK_URL: z.string().url(),
+    WALLET_WEBHOOK_URL: z.url(),
   })
   .parse(process.env);
 

@@ -12,11 +12,16 @@ export const metadata: Metadata = { title: "Pay a merchant" };
 
 const ROW = "flex items-baseline justify-between gap-4 px-4 py-3";
 
-export default async function PayPage({ params }: { params: { id: string } }) {
-  const user = await requireUser(`/pay/${params.id}`);
-  if (!z.string().uuid().safeParse(params.id).success) notFound();
+export default async function PayPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const user = await requireUser(`/pay/${id}`);
+  if (!z.uuid().safeParse(id).success) notFound();
   const [request, balance] = await Promise.all([
-    getPaymentRequest(params.id),
+    getPaymentRequest(id),
     getBalance(user.id),
   ]);
   if (!request) notFound();
@@ -45,7 +50,7 @@ export default async function PayPage({ params }: { params: { id: string } }) {
       </dl>
       {status === "Open" && (
         <ActionForm
-          action={payRequest.bind(null, params.id)}
+          action={payRequest.bind(null, id)}
           submitLabel={`Pay ${formatPaise(amount)}`}
         />
       )}

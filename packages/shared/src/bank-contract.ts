@@ -9,22 +9,22 @@ export const accountNumberSchema = z
 
 export const createPaymentSchema = z.object({
   amount: amountSchema,
-  returnUrl: z.string().url(),
+  returnUrl: z.url(),
 });
 
 export const paymentCreatedSchema = z.object({
-  id: z.string().uuid(),
-  checkoutUrl: z.string().url(),
+  id: z.uuid(),
+  checkoutUrl: z.url(),
 });
 
 export const createPayoutSchema = z.object({
-  reference: z.string().uuid(),
+  reference: z.uuid(),
   accountNumber: accountNumberSchema,
   amount: amountSchema,
 });
 
 const eventData = z.object({
-  reference: z.string().uuid(),
+  reference: z.uuid(),
   amount: amountSchema,
 });
 const failedEventData = eventData.extend({ reason: z.string() });

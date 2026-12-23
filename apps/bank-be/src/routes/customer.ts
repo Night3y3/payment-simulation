@@ -9,7 +9,7 @@ import {
   getPayment,
 } from "../services/payments";
 
-const paymentId = z.string().uuid("This payment does not exist");
+const paymentId = z.uuid("This payment does not exist");
 
 export const customerRouter = Router();
 

@@ -8,14 +8,14 @@ import { requireUser } from "../../../lib/auth";
 export const metadata: Metadata = { title: "History" };
 
 interface TransactionsPageProps {
-  searchParams: { before?: string | string[] };
+  searchParams: Promise<{ before?: string | string[] }>;
 }
 
 export default async function TransactionsPage({
   searchParams,
 }: TransactionsPageProps) {
   const user = await requireUser("/transactions");
-  const cursor = Number(searchParams.before);
+  const cursor = Number((await searchParams).before);
   const { entries, nextCursor } = await getStatement(user.id, {
     before: Number.isSafeInteger(cursor) && cursor > 0 ? cursor : undefined,
   });
