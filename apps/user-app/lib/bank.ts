@@ -6,6 +6,8 @@ const requireEnv = (name: string) => {
   return value;
 };
 
+export const DEPOSIT_RETURN_URL = `${requireEnv("USER_APP_URL")}/transfer`;
+
 export const BANK_NAME = "Passbook Bank";
 
 export const bank = createBankClient(

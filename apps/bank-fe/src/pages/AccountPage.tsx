@@ -1,8 +1,9 @@
 import { formatPaise } from "@repo/shared/money";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { post } from "../api";
+import { errorMessage, post } from "../api";
 import { Statement, type StatementEntry } from "../components/Statement";
 import { useResource } from "../use-resource";
 
@@ -15,18 +16,24 @@ interface Account {
 
 export const AccountPage = () => {
   const { data: account, error } = useResource<Account>("/account");
+  const [signOutError, setSignOutError] = useState<string>();
   const navigate = useNavigate();
 
   if (error) return <Notice tone="negative">{error}</Notice>;
   if (!account) return null;
 
   const signOut = async () => {
-    await post("/auth/logout");
-    navigate("/login");
+    try {
+      await post("/auth/logout");
+      navigate("/login");
+    } catch (failure) {
+      setSignOutError(errorMessage(failure));
+    }
   };
 
   return (
     <>
+      {signOutError && <Notice tone="negative">{signOutError}</Notice>}
       <div className="mb-10 flex flex-wrap items-start justify-between gap-6">
         <div>
           <h1>{account.customer.fullName}</h1>

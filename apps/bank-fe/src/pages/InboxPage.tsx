@@ -21,22 +21,24 @@ export const InboxPage = () => {
       {messages?.length === 0 && (
         <p>No messages yet. Open an account to receive one.</p>
       )}
-      <ul className="divide-y divide-line border-y border-line">
-        {messages?.map(({ id, recipient, subject, link }) => (
-          <li
-            key={id}
-            className="flex flex-wrap items-center justify-between gap-3 py-4"
-          >
-            <div>
-              <p className="font-medium">{subject}</p>
-              <p className="text-muted">To {recipient}</p>
-            </div>
-            <a href={link} className="font-medium text-accent underline">
-              Verify email
-            </a>
-          </li>
-        ))}
-      </ul>
+      {messages && messages.length > 0 && (
+        <ul className="divide-y divide-line border-y border-line">
+          {messages.map(({ id, recipient, subject, link }) => (
+            <li
+              key={id}
+              className="flex flex-wrap items-center justify-between gap-3 py-4"
+            >
+              <div>
+                <p className="font-medium">{subject}</p>
+                <p className="text-muted">To {recipient}</p>
+              </div>
+              <a href={link} className="font-medium text-accent underline">
+                Verify email
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 };
