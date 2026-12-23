@@ -1,81 +1,119 @@
-# Turborepo starter
+# PaySim
 
-This is an official starter Turborepo.
+A digital wallet, a bank and a merchant checkout that run entirely on your machine. No real money moves and no external service is called.
 
-## Using this example
+## Quick start
 
-Run the following command:
+You need Node 22.12 or later and Docker.
 
 ```sh
-npx create-turbo@latest
+npm ci
+npm run setup
+npm run dev
 ```
 
-## What's inside?
+`npm run setup` writes a `.env` with random secrets, starts Postgres, applies migrations and adds demo data. If you already run Postgres, create `.env` from `.env.example`, set `DATABASE_URL`, and use `npm run setup -- --skip-docker`.
 
-This Turborepo includes the following packages/apps:
+| App             | URL                   | Demo sign in                     |
+| --------------- | --------------------- | -------------------------------- |
+| Wallet          | http://localhost:3001 | `1111111111` / `alice123`        |
+| Bank            | http://localhost:5173 | `alice@paysim.test` / `alice123` |
+| Merchant        | http://localhost:3000 | `shop@paysim.test` / `shop12345` |
+| Bank API        | http://localhost:3002 |                                  |
+| Webhook handler | http://localhost:3003 |                                  |
 
-### Apps and Packages
+Bob uses `2222222222`, `bob@paysim.test` and `bob12345`. Alice's bank account number is `500000000001`.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## What to try
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+1. **Deposit.** In the wallet, open Bank transfers, add money, then approve it at the bank.
+2. **Withdraw.** Send money to `500000000001` and watch the held amount settle. Use an unknown account number to see it come back.
+3. **Send.** Pay Bob by phone number.
+4. **Pay a merchant.** Create a request in the merchant app and open its payment page as Alice.
+5. **Break it.** Start each app in its own terminal with `npx dotenv -- npm run dev --workspace <app>`. Stop `webhook-handler`, approve a deposit, then start it again. The deposit completes on the next retry.
 
-### Utilities
+New bank customers verify their email through the bank's simulated inbox.
 
-This Turborepo has some additional tools already setup for you:
+## How it fits together
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm build
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-pnpm dev
+```mermaid
+flowchart LR
+  wallet[Wallet app] -->|create payment or payout| bank[Bank API]
+  customer[Bank site] -->|approve or decline| bank
+  bank -->|signed webhook| handler[Webhook handler]
+  handler --> walletdb[(public schema)]
+  handler -->|resubmit stale payouts| bank
+  wallet --> walletdb
+  merchant[Merchant app] --> walletdb
+  bank --> bankdb[(bank schema)]
 ```
 
-### Remote Caching
+The bank and the wallet share a Postgres instance but never read each other's tables. They only talk over HTTP.
 
-Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+| Path                   | Purpose                                                   |
+| ---------------------- | --------------------------------------------------------- |
+| `apps/user-app`        | Wallet (Next.js)                                          |
+| `apps/merchant-app`    | Merchant payments (Next.js)                               |
+| `apps/bank-fe`         | Net banking site (Vite, React)                            |
+| `apps/bank-be`         | Bank API and webhook outbox (Express)                     |
+| `apps/webhook-handler` | Applies bank events to the wallet, reconciles payouts     |
+| `packages/wallet`      | Every operation that changes a wallet or merchant balance |
+| `packages/shared`      | Bank API contract and client, webhook signatures, money   |
+| `packages/auth`        | Sign in for both Next.js apps                             |
+| `packages/db`          | Prisma schema, migrations, seed                           |
+| `packages/ui`          | Shared components and themes                              |
+| `e2e`                  | Browser tests across all running apps                     |
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup), then enter the following commands:
+### Deposit
 
+```mermaid
+sequenceDiagram
+  participant W as Wallet
+  participant B as Bank
+  participant H as Webhook handler
+  W->>B: Create payment
+  B-->>W: Payment id, checkout URL
+  W->>W: Save deposit as Processing
+  Note over B: Customer approves
+  B->>B: Debit account and queue event in one transaction
+  loop Until acknowledged, up to 10 attempts
+    B->>H: payment.captured (HMAC signed)
+  end
+  H->>H: Mark Success and credit wallet in one transaction
 ```
-cd my-turborepo
-npx turbo login
-```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+A withdrawal runs the other way. The wallet moves the amount from available to held, asks the bank for a payout, and releases or returns the held amount when the bank reports back.
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+## Guarantees
 
-```
-npx turbo link
-```
+- **Amounts are integer paise.** Input is parsed from text and never passes through floating point arithmetic on balances.
+- **Balances cannot go negative.** Debits are conditional updates, backed by a database constraint.
+- **Every balance change has a ledger entry** in the same transaction. A user's entries sum to their available plus held balance.
+- **Each event applies once.** Settlement is a conditional state change, so repeated webhooks do nothing.
+- **Events are not lost when the wallet is down.** The bank saves them with the money movement and retries with exponential backoff.
+- **Payouts are idempotent.** The wallet resubmits any still unsettled after two minutes under the same reference.
 
-## Useful Links
+## Limits
 
-Learn more about the power of Turborepo:
+This is a simulator, not a template for production.
 
-- [Tasks](https://turbo.build/repo/docs/core-concepts/monorepos/running-tasks)
-- [Caching](https://turbo.build/repo/docs/core-concepts/caching)
-- [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching)
-- [Filtering](https://turbo.build/repo/docs/core-concepts/monorepos/filtering)
-- [Configuration Options](https://turbo.build/repo/docs/reference/configuration)
-- [CLI Usage](https://turbo.build/repo/docs/reference/command-line-reference)
+- The simulated inbox shows every customer's messages to anyone.
+- Sign in attempts are rate limited at the bank, not in the wallet or merchant apps.
+- Merchants can receive money but cannot withdraw it yet.
+- A deposit whose webhook fails all 10 attempts, about 9 minutes, needs its `WebhookDelivery` row set back to `Pending` by hand.
+
+## Commands
+
+| Command              | Purpose                                                 |
+| -------------------- | ------------------------------------------------------- |
+| `npm run dev`        | Start everything with reload                            |
+| `npm run build`      | Build everything                                        |
+| `npm start`          | Start the production builds                             |
+| `npm test`           | Unit and integration tests, against `TEST_DATABASE_URL` |
+| `npm run e2e`        | Browser tests, against the production builds            |
+| `npm run lint`       | ESLint                                                  |
+| `npm run typecheck`  | TypeScript                                              |
+| `npm run db:migrate` | Create a migration after a schema change                |
+| `npm run db:studio`  | Browse the database                                     |
+
+Before the first `npm run e2e`, run `npm run build` and `npx playwright install chromium`.

@@ -3,7 +3,7 @@ import { formatPaise } from "@repo/shared/money";
 import { formatDateTime } from "../lib/format";
 
 const LABELS: Record<LedgerEntry["type"], string> = {
-  OpeningBalance: "Opening balance",
+  OpeningBalance: "Wallet opened",
   Deposit: "Added from bank",
   Withdrawal: "Withdrawn to bank",
   TransferIn: "Received",
