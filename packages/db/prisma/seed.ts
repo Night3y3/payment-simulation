@@ -27,4 +27,48 @@ for (const { name, number, password, amount } of users) {
   });
 }
 
+const BANK_BALANCE = 50_000_00;
+
+const bankCustomers = [
+  {
+    fullName: "Alice",
+    email: "alice@paysim.test",
+    phone: "1111111111",
+    password: "alice123",
+    accountNumber: "500000000001",
+  },
+  {
+    fullName: "Bob",
+    email: "bob@paysim.test",
+    phone: "2222222222",
+    password: "bob12345",
+    accountNumber: "500000000002",
+  },
+];
+
+for (const { password, accountNumber, ...details } of bankCustomers) {
+  await db.bankCustomer.upsert({
+    where: { email: details.email },
+    update: {},
+    create: {
+      ...details,
+      passwordHash: await bcrypt.hash(password, 10),
+      verifiedAt: new Date(),
+      account: {
+        create: {
+          accountNumber,
+          balance: BANK_BALANCE,
+          entries: {
+            create: {
+              amount: BANK_BALANCE,
+              balanceAfter: BANK_BALANCE,
+              description: "Opening deposit",
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 await db.$disconnect();
