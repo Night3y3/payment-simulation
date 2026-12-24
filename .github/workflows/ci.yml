@@ -32,7 +32,9 @@ jobs:
       - run: bun run format:check
       - run: bun run setup --skip-docker
       - name: Check schema matches migrations
-        run: bun run db:check
+        run: |
+          bun run db:generate
+          test -z "$(git status --porcelain packages/db/migrations)"
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test

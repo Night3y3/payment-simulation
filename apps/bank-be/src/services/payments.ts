@@ -1,5 +1,7 @@
-import { db } from "@repo/db/client";
+import { db, requireRow, type Transaction } from "@repo/db/client";
+import { bankAccounts, bankPayments } from "@repo/db/schema";
 import type { CreatePayment } from "@repo/shared/bank-contract";
+import { and, asc, eq, gt, lte } from "drizzle-orm";
 import { z } from "zod";
 import { config } from "../config";
 import { HttpError } from "../errors";
@@ -11,50 +13,69 @@ export const paymentIdSchema = z.uuid("This payment does not exist");
 const PAYMENT_LIFETIME_MS = 15 * 60_000;
 
 export const createPayment = async (payment: CreatePayment) => {
-  const { id } = await db.bankPayment.create({
-    data: {
-      ...payment,
-      expiresAt: new Date(Date.now() + PAYMENT_LIFETIME_MS),
-    },
-  });
+  const { id } = requireRow(
+    await db
+      .insert(bankPayments)
+      .values({
+        ...payment,
+        expiresAt: new Date(Date.now() + PAYMENT_LIFETIME_MS),
+      })
+      .returning({ id: bankPayments.id }),
+  );
   return { id, checkoutUrl: `${config.appUrl}/pay/${id}` };
 };
 
 export const getPayment = async (id: string) => {
-  const payment = await db.bankPayment.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      amount: true,
-      status: true,
-      returnUrl: true,
-      expiresAt: true,
-    },
-  });
+  const [payment] = await db
+    .select({
+      id: bankPayments.id,
+      amount: bankPayments.amount,
+      status: bankPayments.status,
+      returnUrl: bankPayments.returnUrl,
+      expiresAt: bankPayments.expiresAt,
+    })
+    .from(bankPayments)
+    .where(eq(bankPayments.id, id));
   if (!payment) throw new HttpError(404, "This payment does not exist");
   return payment;
 };
 
-const openPayment = (id: string) => ({
-  id,
-  status: "Pending" as const,
-  expiresAt: { gt: new Date() },
-});
-
-const closedPayment = () =>
-  new HttpError(409, "This payment is no longer open");
+const closePayment = async (
+  tx: Transaction,
+  id: string,
+  change: { status: "Approved" | "Declined"; customerId: number },
+) => {
+  const [payment] = await tx
+    .update(bankPayments)
+    .set(change)
+    .where(
+      and(
+        eq(bankPayments.id, id),
+        eq(bankPayments.status, "Pending"),
+        gt(bankPayments.expiresAt, new Date()),
+      ),
+    )
+    .returning({
+      amount: bankPayments.amount,
+      returnUrl: bankPayments.returnUrl,
+    });
+  if (!payment) throw new HttpError(409, "This payment is no longer open");
+  return payment;
+};
 
 export const approvePayment = (id: string, customerId: number) =>
-  db.$transaction(async (tx) => {
-    const [payment] = await tx.bankPayment.updateManyAndReturn({
-      where: openPayment(id),
-      data: { status: "Approved", customerId },
+  db.transaction(async (tx) => {
+    const { amount, returnUrl } = await closePayment(tx, id, {
+      status: "Approved",
+      customerId,
     });
-    if (!payment) throw closedPayment();
-    const { amount, returnUrl } = payment;
-    if (
-      !(await postToAccount(tx, { customerId }, -amount, "To PaySim Wallet"))
-    ) {
+    const debited = await postToAccount(
+      tx,
+      eq(bankAccounts.customerId, customerId),
+      -amount,
+      "To PaySim Wallet",
+    );
+    if (!debited) {
       throw new HttpError(422, "Your account balance is too low");
     }
     await enqueueEvent(tx, {
@@ -65,13 +86,11 @@ export const approvePayment = (id: string, customerId: number) =>
   });
 
 export const declinePayment = (id: string, customerId: number) =>
-  db.$transaction(async (tx) => {
-    const [payment] = await tx.bankPayment.updateManyAndReturn({
-      where: openPayment(id),
-      data: { status: "Declined", customerId },
+  db.transaction(async (tx) => {
+    const { amount, returnUrl } = await closePayment(tx, id, {
+      status: "Declined",
+      customerId,
     });
-    if (!payment) throw closedPayment();
-    const { amount, returnUrl } = payment;
     await enqueueEvent(tx, {
       type: "payment.failed",
       data: { reference: id, amount, reason: "Declined at the bank" },
@@ -80,12 +99,17 @@ export const declinePayment = (id: string, customerId: number) =>
   });
 
 export const expirePayments = () =>
-  db.$transaction(async (tx) => {
-    const expired = await tx.bankPayment.updateManyAndReturn({
-      where: { status: "Pending", expiresAt: { lte: new Date() } },
-      data: { status: "Expired" },
-      select: { id: true, amount: true },
-    });
+  db.transaction(async (tx) => {
+    const expired = await tx
+      .update(bankPayments)
+      .set({ status: "Expired" })
+      .where(
+        and(
+          eq(bankPayments.status, "Pending"),
+          lte(bankPayments.expiresAt, new Date()),
+        ),
+      )
+      .returning({ id: bankPayments.id, amount: bankPayments.amount });
     for (const { id, amount } of expired) {
       await enqueueEvent(tx, {
         type: "payment.failed",
@@ -95,10 +119,11 @@ export const expirePayments = () =>
   });
 
 export const nextPaymentExpiry = async () => {
-  const next = await db.bankPayment.findFirst({
-    where: { status: "Pending" },
-    orderBy: { expiresAt: "asc" },
-    select: { expiresAt: true },
-  });
+  const [next] = await db
+    .select({ expiresAt: bankPayments.expiresAt })
+    .from(bankPayments)
+    .where(eq(bankPayments.status, "Pending"))
+    .orderBy(asc(bankPayments.expiresAt))
+    .limit(1);
   return next?.expiresAt;
 };

@@ -12,7 +12,7 @@ const server = app.listen(config.port, (error) => {
 const shutdown = () =>
   server.close(async () => {
     await stopScheduler();
-    await db.$disconnect();
+    await db.$client.end();
   });
 
 process.once("SIGINT", shutdown);

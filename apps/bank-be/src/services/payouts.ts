@@ -1,23 +1,26 @@
-import { db, Prisma } from "@repo/db/client";
+import { db, isUniqueViolation } from "@repo/db/client";
+import { bankAccounts, bankPayouts } from "@repo/db/schema";
 import type { CreatePayout } from "@repo/shared/bank-contract";
+import { and, eq } from "drizzle-orm";
 import { config } from "../config";
 import { HttpError } from "../errors";
 import { postToAccount } from "./accounts";
 import { enqueueEvent, reviveDeliveries } from "./outbox";
-
-const isDuplicateReference = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === "P2002";
 
 const resubmitPayout = async ({
   reference,
   accountNumber,
   amount,
 }: CreatePayout) => {
-  const existing = await db.bankPayout.findFirst({
-    where: { reference, accountNumber, amount },
-  });
-  if (!existing) {
+  const isSamePayout = await db.$count(
+    bankPayouts,
+    and(
+      eq(bankPayouts.reference, reference),
+      eq(bankPayouts.accountNumber, accountNumber),
+      eq(bankPayouts.amount, amount),
+    ),
+  );
+  if (!isSamePayout) {
     throw new HttpError(409, "This reference was used for another payout");
   }
   await reviveDeliveries(reference);
@@ -26,21 +29,19 @@ const resubmitPayout = async ({
 export const createPayout = async (payout: CreatePayout) => {
   const { reference, accountNumber, amount } = payout;
   try {
-    await db.$transaction(async (tx) => {
-      const { id } = await tx.bankPayout.create({
-        data: { ...payout, status: "Settled" },
-      });
+    await db.transaction(async (tx) => {
+      await tx.insert(bankPayouts).values({ ...payout, status: "Settled" });
       const credited = await postToAccount(
         tx,
-        { accountNumber },
+        eq(bankAccounts.accountNumber, accountNumber),
         amount,
         "From PaySim Wallet",
       );
       if (!credited) {
-        await tx.bankPayout.update({
-          where: { id },
-          data: { status: "Rejected" },
-        });
+        await tx
+          .update(bankPayouts)
+          .set({ status: "Rejected" })
+          .where(eq(bankPayouts.reference, reference));
       }
       await enqueueEvent(
         tx,
@@ -54,7 +55,7 @@ export const createPayout = async (payout: CreatePayout) => {
       );
     });
   } catch (error) {
-    if (!isDuplicateReference(error)) throw error;
+    if (!isUniqueViolation(error)) throw error;
     await resubmitPayout(payout);
   }
 };

@@ -15,26 +15,17 @@
     "USER_AUTH_SECRET",
     "WALLET_WEBHOOK_URL"
   ],
-  "globalPassThroughEnv": ["PRISMA_SCHEMA_ENGINE_BINARY"],
   "tasks": {
-    "generate": {
-      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
-      "outputs": ["generated/**"]
-    },
     "build": {
-      "dependsOn": ["^generate", "^build"],
+      "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
-    "typecheck": {
-      "dependsOn": ["generate", "^generate"]
-    },
+    "typecheck": {},
     "lint": {},
     "test": {
-      "dependsOn": ["generate", "^generate"],
       "cache": false
     },
     "dev": {
-      "dependsOn": ["^generate"],
       "cache": false,
       "persistent": true
     },

@@ -1,5 +1,11 @@
-import { db } from "@repo/db/client";
-import { isUniqueViolation, WalletError } from "./errors";
+import { db, isUniqueViolation, requireRow } from "@repo/db/client";
+import {
+  merchants,
+  offRampTransactions,
+  paymentRequests,
+} from "@repo/db/schema";
+import { and, desc, eq, getTableColumns } from "drizzle-orm";
+import { WalletError } from "./errors";
 import { assertAmount, postEntry, updateMerchantBalance } from "./ledger";
 
 const RECENT_REQUESTS = 50;
@@ -16,10 +22,12 @@ export const registerMerchant = async ({
   ...details
 }: NewMerchant) => {
   try {
-    return await db.merchant.create({
-      data: { ...details, password: passwordHash },
-      select: { id: true },
-    });
+    return requireRow(
+      await db
+        .insert(merchants)
+        .values({ ...details, password: passwordHash })
+        .returning({ id: merchants.id }),
+    );
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new WalletError("An account with this email already exists");
@@ -28,38 +36,59 @@ export const registerMerchant = async ({
   }
 };
 
-export const createPaymentRequest = (request: NewPaymentRequest) => {
+export const createPaymentRequest = async (request: NewPaymentRequest) => {
   assertAmount(request.amount);
-  return db.paymentRequest.create({ data: request });
+  return requireRow(
+    await db
+      .insert(paymentRequests)
+      .values(request)
+      .returning({ id: paymentRequests.id }),
+  );
 };
 
 export const cancelPaymentRequest = async (merchantId: number, id: string) => {
-  const { count } = await db.paymentRequest.updateMany({
-    where: { id, merchantId, status: "Open" },
-    data: { status: "Cancelled" },
-  });
-  if (!count) throw new WalletError("This request is no longer open");
+  const { rowCount } = await db
+    .update(paymentRequests)
+    .set({ status: "Cancelled" })
+    .where(
+      and(
+        eq(paymentRequests.id, id),
+        eq(paymentRequests.merchantId, merchantId),
+        eq(paymentRequests.status, "Open"),
+      ),
+    );
+  if (!rowCount) throw new WalletError("This request is no longer open");
 };
 
 export const getPaymentRequests = (merchantId: number) =>
-  db.paymentRequest.findMany({
-    where: { merchantId },
-    orderBy: { createdAt: "desc" },
-    take: RECENT_REQUESTS,
-  });
+  db
+    .select()
+    .from(paymentRequests)
+    .where(eq(paymentRequests.merchantId, merchantId))
+    .orderBy(desc(paymentRequests.createdAt))
+    .limit(RECENT_REQUESTS);
 
-export const getPaymentRequest = (id: string) =>
-  db.paymentRequest.findUnique({
-    where: { id },
-    include: { merchant: { select: { name: true, email: true } } },
-  });
+export const getPaymentRequest = async (id: string) => {
+  const [request] = await db
+    .select({
+      ...getTableColumns(paymentRequests),
+      merchant: { name: merchants.name, email: merchants.email },
+    })
+    .from(paymentRequests)
+    .innerJoin(merchants, eq(merchants.id, paymentRequests.merchantId))
+    .where(eq(paymentRequests.id, id));
+  return request;
+};
 
 export const payPaymentRequest = (userId: number, id: string) =>
-  db.$transaction(async (tx) => {
-    const [request] = await tx.paymentRequest.updateManyAndReturn({
-      where: { id, status: "Open" },
-      data: { status: "Paid", payerId: userId },
-    });
+  db.transaction(async (tx) => {
+    const [request] = await tx
+      .update(paymentRequests)
+      .set({ status: "Paid", payerId: userId })
+      .where(
+        and(eq(paymentRequests.id, id), eq(paymentRequests.status, "Open")),
+      )
+      .returning();
     if (!request) throw new WalletError("This request is no longer open");
     const { merchantId, amount, description } = request;
     await postEntry(tx, {
@@ -72,8 +101,9 @@ export const payPaymentRequest = (userId: number, id: string) =>
   });
 
 export const getMerchantWithdrawals = (merchantId: number, limit = 10) =>
-  db.offRampTransaction.findMany({
-    where: { merchantId },
-    orderBy: { startTime: "desc" },
-    take: limit,
-  });
+  db
+    .select()
+    .from(offRampTransactions)
+    .where(eq(offRampTransactions.merchantId, merchantId))
+    .orderBy(desc(offRampTransactions.startTime))
+    .limit(limit);

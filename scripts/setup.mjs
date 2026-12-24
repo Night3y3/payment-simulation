@@ -14,5 +14,5 @@ if (!existsSync(".env")) {
 if (!process.argv.includes("--skip-docker")) {
   run("docker compose up -d --wait");
 }
-run("bun run db:deploy");
+run("bun run db:migrate");
 run("bun run db:seed");

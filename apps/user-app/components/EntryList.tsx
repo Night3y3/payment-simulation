@@ -1,4 +1,4 @@
-import type { LedgerEntry } from "@repo/db/types";
+import type { LedgerEntry } from "@repo/db/schema";
 import { formatDateTime } from "@repo/shared/date";
 import { formatPaise } from "@repo/shared/money";
 

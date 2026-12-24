@@ -1,4 +1,6 @@
 import { db } from "@repo/db/client";
+import { p2pTransfers, users } from "@repo/db/schema";
+import { eq, or } from "drizzle-orm";
 import { WalletError } from "./errors";
 import { assertAmount, postEntry } from "./ledger";
 
@@ -15,12 +17,12 @@ export const transfer = async ({
 }: TransferRequest) => {
   assertAmount(amount);
 
-  const users = await db.user.findMany({
-    where: { OR: [{ id: fromUserId }, { number: toNumber }] },
-    select: { id: true, name: true, number: true },
-  });
-  const sender = users.find((user) => user.id === fromUserId);
-  const recipient = users.find((user) => user.number === toNumber);
+  const parties = await db
+    .select({ id: users.id, name: users.name, number: users.number })
+    .from(users)
+    .where(or(eq(users.id, fromUserId), eq(users.number, toNumber)));
+  const sender = parties.find((user) => user.id === fromUserId);
+  const recipient = parties.find((user) => user.number === toNumber);
   if (!sender || !recipient) {
     throw new WalletError("No wallet uses this phone number");
   }
@@ -44,15 +46,13 @@ export const transfer = async ({
     // Both directions lock balances in the same order, so they cannot deadlock
   ].sort((a, b) => a.userId - b.userId);
 
-  await db.$transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     for (const entry of entries) await postEntry(tx, entry);
-    await tx.p2pTransfer.create({
-      data: {
-        fromUserId: sender.id,
-        toUserId: recipient.id,
-        amount,
-        timestamp: new Date(),
-      },
+    await tx.insert(p2pTransfers).values({
+      fromUserId: sender.id,
+      toUserId: recipient.id,
+      amount,
+      timestamp: new Date(),
     });
   });
 

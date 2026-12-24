@@ -141,11 +141,12 @@ test("merchant sees why a closed request cannot be cancelled", async ({
   await page.getByRole("button", { name: "Create request" }).click();
   await expect(page.getByText("Waiting for payment")).toBeVisible();
 
+  // Hidden tabs do not refresh, so this one goes stale
+  await page.evaluate(() =>
+    Object.defineProperty(document, "hidden", { value: true }),
+  );
   const secondTab = await page.context().newPage();
   await secondTab.goto(urls.merchant);
-  await page.route("**/*", (route) =>
-    route.request().method() === "GET" ? route.abort() : route.continue(),
-  );
   await secondTab.getByRole("button", { name: "Cancel request" }).click();
   await expect(secondTab.getByText("Cancelled")).toBeVisible();
   await page.getByRole("button", { name: "Cancel request" }).click();

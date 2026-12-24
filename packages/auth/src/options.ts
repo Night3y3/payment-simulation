@@ -23,7 +23,7 @@ interface AuthConfig {
   cookieName: string;
   secret: string | undefined;
   url: string | undefined;
-  findAccount: (identifier: string) => Promise<Account | null>;
+  findAccount: (identifier: string) => Promise<Account | undefined>;
 }
 
 export const createAuthOptions = ({

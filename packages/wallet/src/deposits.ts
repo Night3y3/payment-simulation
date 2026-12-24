@@ -1,4 +1,6 @@
 import { db } from "@repo/db/client";
+import { onRampTransactions } from "@repo/db/schema";
+import { and, asc, eq, lt } from "drizzle-orm";
 import { assertAmount, postEntry } from "./ledger";
 
 type Deposit = {
@@ -11,30 +13,37 @@ type Deposit = {
 export type SettlementResult = "applied" | "duplicate" | "mismatch" | "unknown";
 
 const explainUnapplied = async (token: string): Promise<SettlementResult> => {
-  const deposit = await db.onRampTransaction.findUnique({
-    where: { token },
-    select: { status: true },
-  });
+  const [deposit] = await db
+    .select({ status: onRampTransactions.status })
+    .from(onRampTransactions)
+    .where(eq(onRampTransactions.token, token));
   if (!deposit) return "unknown";
   return deposit.status === "Processing" ? "mismatch" : "duplicate";
 };
 
 export const openDeposit = async (deposit: Deposit) => {
   assertAmount(deposit.amount);
-  await db.onRampTransaction.create({
-    data: { ...deposit, status: "Processing", startTime: new Date() },
-  });
+  await db
+    .insert(onRampTransactions)
+    .values({ ...deposit, status: "Processing", startTime: new Date() });
 };
 
 export const settleDeposit = async (
   token: string,
   amount: number,
 ): Promise<SettlementResult> => {
-  const applied = await db.$transaction(async (tx) => {
-    const [deposit] = await tx.onRampTransaction.updateManyAndReturn({
-      where: { token, amount, status: "Processing" },
-      data: { status: "Success" },
-    });
+  const applied = await db.transaction(async (tx) => {
+    const [deposit] = await tx
+      .update(onRampTransactions)
+      .set({ status: "Success" })
+      .where(
+        and(
+          eq(onRampTransactions.token, token),
+          eq(onRampTransactions.amount, amount),
+          eq(onRampTransactions.status, "Processing"),
+        ),
+      )
+      .returning();
     if (!deposit) return false;
     await postEntry(tx, {
       userId: deposit.userId,
@@ -51,19 +60,29 @@ export const failDeposit = async (
   token: string,
   failureReason: string,
 ): Promise<SettlementResult> => {
-  const { count } = await db.onRampTransaction.updateMany({
-    where: { token, status: "Processing" },
-    data: { status: "Failure", failureReason },
-  });
-  return count ? "applied" : explainUnapplied(token);
+  const { rowCount } = await db
+    .update(onRampTransactions)
+    .set({ status: "Failure", failureReason })
+    .where(
+      and(
+        eq(onRampTransactions.token, token),
+        eq(onRampTransactions.status, "Processing"),
+      ),
+    );
+  return rowCount ? "applied" : explainUnapplied(token);
 };
 
 export const findStaleDeposits = async (olderThan: Date, limit: number) => {
-  const deposits = await db.onRampTransaction.findMany({
-    where: { status: "Processing", startTime: { lt: olderThan } },
-    orderBy: { startTime: "asc" },
-    take: limit,
-    select: { token: true },
-  });
+  const deposits = await db
+    .select({ token: onRampTransactions.token })
+    .from(onRampTransactions)
+    .where(
+      and(
+        eq(onRampTransactions.status, "Processing"),
+        lt(onRampTransactions.startTime, olderThan),
+      ),
+    )
+    .orderBy(asc(onRampTransactions.startTime))
+    .limit(limit);
   return deposits.map(({ token }) => token);
 };

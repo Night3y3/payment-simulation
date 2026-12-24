@@ -11,8 +11,6 @@
     "test": "bun --bun vitest run"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "@repo/db": "*",
     "@repo/shared": "*",
     "@repo/wallet": "*",
@@ -25,6 +23,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.5.1",
     "@types/supertest": "^6.0.2",
+    "drizzle-orm": "^0.45.4",
     "eslint": "^9.8.0",
     "supertest": "^7.0.0",
     "typescript": "^5.9.3",
