@@ -1,5 +1,5 @@
 :root {
-  --inspector-width: clamp(24rem, 34vw, 34rem);
+  --inspector-width: clamp(22rem, 34vw, 34rem);
   --inspector-height: 55dvh;
 }
 
