@@ -13,6 +13,16 @@ export interface Recordings {
 const ENDPOINT = "/api/inspector";
 const POLL_MS = 1_000;
 
+const markUnreachable = ({ items }: Recordings): Recordings => ({
+  status: "unreachable",
+  items,
+});
+
+const markReachable = (recordings: Recordings): Recordings =>
+  recordings.status === "unreachable"
+    ? { ...recordings, status: "on" }
+    : recordings;
+
 const start = () => fetch(ENDPOINT, { method: "POST" });
 
 const load = async (version: string) => {
@@ -52,13 +62,15 @@ export const useRecordings = (isOpen: boolean, isShown: boolean) => {
             if (stopped) return;
             version = list.version;
             setRecordings({ status: "on", items: list.traces });
-          } else if (!response.ok) {
+          } else if (response.ok) {
+            setRecordings(markReachable);
+          } else {
             throw new Error(`HTTP ${response.status}`);
           }
         } catch {
           version = "none";
           if (!stopped) {
-            setRecordings(({ items }) => ({ status: "unreachable", items }));
+            setRecordings(markUnreachable);
           }
         }
       }
@@ -72,8 +84,13 @@ export const useRecordings = (isOpen: boolean, isShown: boolean) => {
   }, [isShown]);
 
   const clear = useCallback(async () => {
-    const response = await fetch(ENDPOINT, { method: "DELETE" });
-    if (response.ok) setRecordings({ status: "on", items: [] });
+    try {
+      const response = await fetch(ENDPOINT, { method: "DELETE" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setRecordings({ status: "on", items: [] });
+    } catch {
+      setRecordings(markUnreachable);
+    }
   }, []);
 
   return { ...recordings, clear };

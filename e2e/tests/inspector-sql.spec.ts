@@ -59,6 +59,15 @@ test("follows a deposit from the wallet to the bank and back", async ({
   ).toBeVisible();
   await expect(panel.getByText("All of it was saved together")).toBeVisible();
 
+  await page.route("**/api/inspector*", (route) =>
+    route.request().method() === "DELETE" ? route.abort() : route.continue(),
+  );
+  await panel.getByRole("button", { name: "Clear" }).click();
+  await expect(panel.getByText("The app is not responding")).toBeVisible();
+  await expect(panel.getByRole("article").first()).toBeVisible();
+  await page.unroute("**/api/inspector*");
+  await expect(panel.getByText("The app is not responding")).toBeHidden();
+
   await panel.getByRole("button", { name: "Clear" }).click();
   await expect(panel.getByRole("article")).toHaveCount(0);
 });
