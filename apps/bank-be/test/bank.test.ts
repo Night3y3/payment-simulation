@@ -42,6 +42,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.delete(webhookDeliveries);
+  await db.delete(bankPayments);
   received.length = 0;
   responseStatus = 200;
 });
