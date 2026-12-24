@@ -1,8 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { describeParams } from "./sql";
 import type { CallSpan, QuerySpan, Span } from "./types";
 
+export const TRACE_HEADER = "x-paysim-trace";
+
 interface Context {
+  session: string;
   origin: number;
   parent: CallSpan;
 }
@@ -40,9 +44,10 @@ const measure = async <T>(
   }
 };
 
-const createCall = (name: string, startMs = 0): CallSpan => ({
+const createCall = (name: string, about?: string, startMs = 0): CallSpan => ({
   kind: "call",
   name,
+  about,
   startMs,
   durationMs: 0,
   children: [],
@@ -50,11 +55,22 @@ const createCall = (name: string, startMs = 0): CallSpan => ({
 
 export const isTracing = () => context.getStore() !== undefined;
 
+export const currentSession = () => context.getStore()?.session;
+
+/** Lets another service continue the current trace */
+export const traceHeaders = (): Record<string, string> => {
+  const current = context.getStore();
+  if (!current) return {};
+  current.parent.id ??= randomUUID();
+  return { [TRACE_HEADER]: `${current.session}/${current.parent.id}` };
+};
+
 /** Runs work that outlives the current trace, such as a timer, outside of it */
 export const untraced = <T>(run: () => T) => context.exit(run);
 
 /** Starts a trace and hands over the finished tree, whether the work succeeded or not */
 export const startTrace = async <T>(
+  session: string,
   name: string,
   run: () => Promise<T>,
   onEnd: (root: CallSpan) => void,
@@ -62,7 +78,7 @@ export const startTrace = async <T>(
   const root = createCall(name);
   const origin = performance.now();
   try {
-    return await context.run({ origin, parent: root }, () =>
+    return await context.run({ session, origin, parent: root }, () =>
       measure(root, origin, run),
     );
   } finally {
@@ -71,26 +87,30 @@ export const startTrace = async <T>(
 };
 
 const callInside = <T>(
-  { origin, parent }: Context,
+  { session, origin, parent }: Context,
   name: string,
+  about: string,
   run: () => Promise<T>,
 ) => {
-  const span = createCall(name, since(origin));
+  const span = createCall(name, about, since(origin));
   parent.children.push(span);
-  return context.run({ origin, parent: span }, () =>
+  return context.run({ session, origin, parent: span }, () =>
     measure(span, origin, run),
   );
 };
 
-/** Names a function so it shows up in the trace of whatever calls it */
+/** Names and explains a function, so it shows up in the trace of whatever calls it */
 export const traced =
   <Args extends unknown[], T>(
     name: string,
+    about: string,
     fn: (...args: Args) => Promise<T>,
   ) =>
   (...args: Args): Promise<T> => {
     const current = context.getStore();
-    return current ? callInside(current, name, () => fn(...args)) : fn(...args);
+    return current
+      ? callInside(current, name, about, () => fn(...args))
+      : fn(...args);
   };
 
 export const traceQuery = <T extends { rowCount: number | null }>(

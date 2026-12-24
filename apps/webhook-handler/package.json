@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@repo/db": "*",
+    "@repo/inspector": "*",
     "@repo/shared": "*",
     "@repo/wallet": "*",
     "express": "^5.1.0",

@@ -40,8 +40,9 @@ Press **Inspect** in any of the three apps. It stays open as you move between th
 
 - **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
 - **SQL** lists the queries each tap ran, in order. Switch between the skeleton with its placeholders and the actual query with the values filled in.
+- **Flow** shows the functions each tap called, what each one is for and how long it took. It follows a deposit from the wallet to the bank, the webhook handler and back.
 
-Opening it also starts recording what your taps run: every SQL query with its values, for the last 50 taps and page loads. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
+Opening it also starts recording what your taps run: every SQL query with its values, for the last 100 taps, page loads and background steps. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
 
 ## How it fits together
 

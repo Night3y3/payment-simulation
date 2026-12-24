@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-export type Tab = "guide" | "sql";
+export type Tab = "guide" | "sql" | "flow";
 
 const COOKIE = "paysim-inspector";
-const TABS: readonly Tab[] = ["guide", "sql"];
+const TABS: readonly Tab[] = ["guide", "sql", "flow"];
 
 const listeners = new Set<() => void>();
 

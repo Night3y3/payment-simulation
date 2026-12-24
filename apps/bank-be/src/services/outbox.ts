@@ -2,6 +2,8 @@ import { db, type Transaction } from "@repo/db/client";
 import { webhookDeliveries } from "@repo/db/schema";
 import type { BankEvent } from "@repo/shared/bank-contract";
 import { SIGNATURE_HEADER, signWebhook } from "@repo/shared/webhook-signature";
+import { recordBackground } from "@repo/inspector/server/background";
+import { currentSession, traced, traceHeaders } from "@repo/trace";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { config } from "../config";
 
@@ -11,48 +13,61 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const BASE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 15 * 60_000;
 
-type ClaimedDelivery = {
-  id: string;
-  payload: unknown;
-  attempts: number;
-};
+type ClaimedDelivery = Pick<
+  typeof webhookDeliveries.$inferSelect,
+  "id" | "payload" | "attempts" | "traceSession"
+>;
 
 const fromNow = (ms: number) => new Date(Date.now() + ms);
 
 export const backoffMs = (attempts: number) =>
   Math.min(BASE_BACKOFF_MS * 2 ** (attempts - 1), MAX_BACKOFF_MS);
 
-export const enqueueEvent = (tx: Transaction, event: BankEvent, delayMs = 0) =>
-  tx.insert(webhookDeliveries).values({
-    reference: event.data.reference,
-    payload: event,
-    nextAttemptAt: fromNow(delayMs),
-  });
+export const enqueueEvent = traced(
+  "enqueueEvent",
+  "Queues a message for the wallet in the same transaction",
+  (tx: Transaction, event: BankEvent, delayMs: number = 0) =>
+    tx.insert(webhookDeliveries).values({
+      reference: event.data.reference,
+      payload: event,
+      nextAttemptAt: fromNow(delayMs),
+      traceSession: currentSession(),
+    }),
+);
 
-export const reviveDeliveries = (reference: string) =>
-  db
-    .update(webhookDeliveries)
-    .set({ status: "Pending", attempts: 0, nextAttemptAt: new Date() })
-    .where(
-      and(
-        eq(webhookDeliveries.reference, reference),
-        eq(webhookDeliveries.status, "Dead"),
+export const reviveDeliveries = traced(
+  "reviveDeliveries",
+  "Retries messages the bank had given up on",
+  (reference: string) =>
+    db
+      .update(webhookDeliveries)
+      .set({ status: "Pending", attempts: 0, nextAttemptAt: new Date() })
+      .where(
+        and(
+          eq(webhookDeliveries.reference, reference),
+          eq(webhookDeliveries.status, "Dead"),
+        ),
       ),
-    );
+);
 
-const send = async (payload: unknown) => {
-  const body = JSON.stringify(payload);
-  const response = await fetch(config.webhookUrl, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      [SIGNATURE_HEADER]: signWebhook(config.webhookSecret, body),
-    },
-    body,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`Received HTTP ${response.status}`);
-};
+const send = traced(
+  "send",
+  "Signs the message and posts it to the wallet",
+  async (payload: unknown) => {
+    const body = JSON.stringify(payload);
+    const response = await fetch(config.webhookUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [SIGNATURE_HEADER]: signWebhook(config.webhookSecret, body),
+        ...traceHeaders(),
+      },
+      body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Received HTTP ${response.status}`);
+  },
+);
 
 const deliver = async ({ id, payload, attempts }: ClaimedDelivery) => {
   try {
@@ -98,12 +113,24 @@ const claimDueDeliveries = () => {
       id: webhookDeliveries.id,
       payload: webhookDeliveries.payload,
       attempts: webhookDeliveries.attempts,
+      traceSession: webhookDeliveries.traceSession,
     });
 };
 
 export const deliverDueEvents = async () => {
   const deliveries = await claimDueDeliveries();
-  await Promise.all(deliveries.map(deliver));
+  await Promise.all(
+    deliveries.map((delivery) =>
+      recordBackground(
+        {
+          app: "bank",
+          session: delivery.traceSession,
+          name: "Tell the wallet",
+        },
+        () => deliver(delivery),
+      ),
+    ),
+  );
 };
 
 export const nextDeliveryAt = async () => {

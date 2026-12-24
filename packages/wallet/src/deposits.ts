@@ -1,5 +1,6 @@
 import { db } from "@repo/db/client";
 import { onRampTransactions } from "@repo/db/schema";
+import { traced } from "@repo/trace";
 import { and, asc, eq, lt } from "drizzle-orm";
 import { assertAmount, postEntry } from "./ledger";
 
@@ -21,56 +22,62 @@ const explainUnapplied = async (token: string): Promise<SettlementResult> => {
   return deposit.status === "Processing" ? "mismatch" : "duplicate";
 };
 
-export const openDeposit = async (deposit: Deposit) => {
-  assertAmount(deposit.amount);
-  await db
-    .insert(onRampTransactions)
-    .values({ ...deposit, status: "Processing", startTime: new Date() });
-};
+export const openDeposit = traced(
+  "openDeposit",
+  "Notes a deposit that waits for the bank",
+  async (deposit: Deposit) => {
+    assertAmount(deposit.amount);
+    await db
+      .insert(onRampTransactions)
+      .values({ ...deposit, status: "Processing", startTime: new Date() });
+  },
+);
 
-export const settleDeposit = async (
-  token: string,
-  amount: number,
-): Promise<SettlementResult> => {
-  const applied = await db.transaction(async (tx) => {
-    const [deposit] = await tx
+export const settleDeposit = traced(
+  "settleDeposit",
+  "Adds the money once the bank confirms it",
+  async (token: string, amount: number): Promise<SettlementResult> => {
+    const applied = await db.transaction(async (tx) => {
+      const [deposit] = await tx
+        .update(onRampTransactions)
+        .set({ status: "Success" })
+        .where(
+          and(
+            eq(onRampTransactions.token, token),
+            eq(onRampTransactions.amount, amount),
+            eq(onRampTransactions.status, "Processing"),
+          ),
+        )
+        .returning();
+      if (!deposit) return false;
+      await postEntry(tx, {
+        userId: deposit.userId,
+        type: "Deposit",
+        amount: deposit.amount,
+        description: `From ${deposit.provider}`,
+      });
+      return true;
+    });
+    return applied ? "applied" : explainUnapplied(token);
+  },
+);
+
+export const failDeposit = traced(
+  "failDeposit",
+  "Closes a deposit the bank did not approve",
+  async (token: string, failureReason: string): Promise<SettlementResult> => {
+    const { rowCount } = await db
       .update(onRampTransactions)
-      .set({ status: "Success" })
+      .set({ status: "Failure", failureReason })
       .where(
         and(
           eq(onRampTransactions.token, token),
-          eq(onRampTransactions.amount, amount),
           eq(onRampTransactions.status, "Processing"),
         ),
-      )
-      .returning();
-    if (!deposit) return false;
-    await postEntry(tx, {
-      userId: deposit.userId,
-      type: "Deposit",
-      amount: deposit.amount,
-      description: `From ${deposit.provider}`,
-    });
-    return true;
-  });
-  return applied ? "applied" : explainUnapplied(token);
-};
-
-export const failDeposit = async (
-  token: string,
-  failureReason: string,
-): Promise<SettlementResult> => {
-  const { rowCount } = await db
-    .update(onRampTransactions)
-    .set({ status: "Failure", failureReason })
-    .where(
-      and(
-        eq(onRampTransactions.token, token),
-        eq(onRampTransactions.status, "Processing"),
-      ),
-    );
-  return rowCount ? "applied" : explainUnapplied(token);
-};
+      );
+    return rowCount ? "applied" : explainUnapplied(token);
+  },
+);
 
 export const findStaleDeposits = async (olderThan: Date, limit: number) => {
   const deposits = await db

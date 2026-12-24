@@ -6,6 +6,7 @@
   "exports": {
     "./guide": "./src/guide.ts",
     "./inspector": "./src/inspector.tsx",
+    "./server/background": "./src/server/background.ts",
     "./server/express": "./src/server/express.ts",
     "./server/next": "./src/server/next.ts"
   },

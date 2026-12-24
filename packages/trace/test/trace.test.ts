@@ -1,5 +1,8 @@
 import { expect, it, vi } from "vitest";
 import {
+  currentSession,
+  TRACE_HEADER,
+  traceHeaders,
   isTracing,
   startTrace,
   traced,
@@ -7,6 +10,8 @@ import {
   untraced,
 } from "../src/trace";
 import type { CallSpan } from "../src/types";
+
+const SESSION = "00000000-0000-4000-8000-000000000000";
 
 const pause = (ms = 1) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -18,7 +23,7 @@ const query = (sql: string) =>
 
 const collect = async (run: () => Promise<unknown>) => {
   const onEnd = vi.fn<(root: CallSpan) => void>();
-  await startTrace("root", run, onEnd).catch(() => undefined);
+  await startTrace(SESSION, "root", run, onEnd).catch(() => undefined);
   expect(onEnd).toHaveBeenCalledOnce();
   return onEnd.mock.calls[0]![0];
 };
@@ -30,8 +35,8 @@ const outline = ({ name, children }: CallSpan): unknown => ({
 });
 
 it("nests calls and queries where they happened", async () => {
-  const inner = traced("inner", () => query("second"));
-  const outer = traced("outer", async () => {
+  const inner = traced("inner", "", () => query("second"));
+  const outer = traced("outer", "", async () => {
     await query("first");
     await inner();
   });
@@ -58,7 +63,7 @@ it("keeps traces that run at the same time apart", async () => {
 
 it("does nothing outside a trace", async () => {
   expect(isTracing()).toBe(false);
-  await expect(traced("call", () => query("select"))()).resolves.toEqual({
+  await expect(traced("call", "", () => query("select"))()).resolves.toEqual({
     rowCount: 1,
   });
 });
@@ -86,4 +91,18 @@ it("does not treat a Next.js redirect as a failure", async () => {
     });
   });
   expect(root.error).toBeUndefined();
+});
+
+it("tells another service which call it belongs to", async () => {
+  expect(traceHeaders()).toEqual({});
+  let header: string | undefined;
+  const root = await collect(
+    traced("call", "", async () => {
+      expect(currentSession()).toBe(SESSION);
+      header = traceHeaders()[TRACE_HEADER];
+      expect(traceHeaders()[TRACE_HEADER]).toBe(header);
+    }),
+  );
+  const [call] = root.children as CallSpan[];
+  expect(header).toBe(`${SESSION}/${call?.id}`);
 });

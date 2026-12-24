@@ -7,6 +7,7 @@ import {
 } from "./describe-query";
 import { QueryCard, type SqlView } from "./query-card";
 import { RecordingList } from "./recording-list";
+import { Toolbar } from "./toolbar";
 import type { Recording, Recordings } from "./use-recordings";
 
 const VIEWS: { id: SqlView; label: string }[] = [
@@ -60,7 +61,7 @@ export const SqlTab = ({ status, items, onClear }: SqlTabProps) => {
   const [view, setView] = useState<SqlView>("skeleton");
   return (
     <>
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-2.5">
+      <Toolbar canClear={items.length > 0} onClear={onClear}>
         <div
           role="group"
           aria-label="Show queries as"
@@ -78,15 +79,7 @@ export const SqlTab = ({ status, items, onClear }: SqlTabProps) => {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onClear}
-          disabled={!items.length}
-          className="rounded px-2 py-1 font-medium text-muted hover:text-ink disabled:opacity-50"
-        >
-          Clear
-        </button>
-      </div>
+      </Toolbar>
       <RecordingList status={status} items={items} summarize={countQueries}>
         {(recording) => <Queries recording={recording} view={view} />}
       </RecordingList>

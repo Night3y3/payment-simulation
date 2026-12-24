@@ -4,6 +4,7 @@ import {
   SIGNATURE_HEADER,
   verifyWebhook,
 } from "@repo/shared/webhook-signature";
+import { recordServiceRequests } from "@repo/inspector/server/express";
 import {
   failDeposit,
   failWithdrawal,
@@ -11,7 +12,10 @@ import {
   settleWithdrawal,
   type SettlementResult,
 } from "@repo/wallet";
-import express, { type ErrorRequestHandler } from "express";
+import express, {
+  type ErrorRequestHandler,
+  type RequestHandler,
+} from "express";
 import { config } from "./config";
 
 const STATUS_CODES: Record<SettlementResult, number> = {
@@ -42,6 +46,15 @@ const parseEvent = (body: string) => {
   }
 };
 
+const requireSignature: RequestHandler = (req, res, next) => {
+  const body = typeof req.body === "string" ? req.body : "";
+  if (verifyWebhook(config.webhookSecret, body, req.get(SIGNATURE_HEADER))) {
+    next();
+  } else {
+    res.status(401).json({ message: "Invalid signature" });
+  }
+};
+
 const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   console.error(withoutValues(error));
   if (res.headersSent) return next(error);
@@ -57,13 +70,10 @@ app.get("/health", (_req, res) => {
 app.post(
   config.path,
   express.text({ type: "application/json", limit: "16kb" }),
+  requireSignature,
+  recordServiceRequests("webhook"),
   async (req, res) => {
-    const body = typeof req.body === "string" ? req.body : "";
-    if (!verifyWebhook(config.webhookSecret, body, req.get(SIGNATURE_HEADER))) {
-      res.status(401).json({ message: "Invalid signature" });
-      return;
-    }
-    const event = parseEvent(body);
+    const event = parseEvent(req.body);
     if (!event) {
       res.status(400).json({ message: "Unrecognised event" });
       return;

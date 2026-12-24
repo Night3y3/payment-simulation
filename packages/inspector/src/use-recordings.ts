@@ -1,5 +1,6 @@
 import type { Trace } from "@repo/db/schema";
 import { useCallback, useEffect, useState } from "react";
+import { linkRecordings } from "./link-recordings";
 
 export type Recording = Omit<Trace, "startedAt" | "session"> & {
   startedAt: string;
@@ -61,7 +62,7 @@ export const useRecordings = (isOpen: boolean, isShown: boolean) => {
             const list = await response.json();
             if (stopped) return;
             version = list.version;
-            setRecordings({ status: "on", items: list.traces });
+            setRecordings({ status: "on", items: linkRecordings(list.traces) });
           } else if (response.ok) {
             setRecordings(markReachable);
           } else {

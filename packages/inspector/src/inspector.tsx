@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useRef } from "react";
+import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
 import { setOpenTab, type Tab, useOpenTab } from "./panel-state";
@@ -16,6 +17,7 @@ interface InspectorProps {
 const TABS: { id: Tab; label: string }[] = [
   { id: "guide", label: "Guide" },
   { id: "sql", label: "SQL" },
+  { id: "flow", label: "Flow" },
 ];
 
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -25,7 +27,10 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   const launcher = useRef<HTMLButtonElement>(null);
   const selectedTab = useRef<HTMLButtonElement>(null);
   const isOpen = openTab !== undefined;
-  const { clear, ...recordings } = useRecordings(isOpen, openTab === "sql");
+  const { clear, ...recordings } = useRecordings(
+    isOpen,
+    isOpen && openTab !== "guide",
+  );
 
   useEffect(() => {
     document.documentElement.toggleAttribute("data-inspector", isOpen);
@@ -112,11 +117,11 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         aria-labelledby={`inspector-tab-${openTab}`}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        {openTab === "guide" ? (
+        {openTab === "guide" && (
           <GuideTab guide={findGuide(guides, pathname)} />
-        ) : (
-          <SqlTab {...recordings} onClear={clear} />
         )}
+        {openTab === "sql" && <SqlTab {...recordings} onClear={clear} />}
+        {openTab === "flow" && <FlowTab {...recordings} onClear={clear} />}
       </div>
     </aside>
   );

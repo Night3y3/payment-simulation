@@ -1,10 +1,12 @@
 import { type ReactNode, useState } from "react";
+import { APP_NAMES } from "./app-names";
 import type { Recording, Recordings } from "./use-recordings";
 
-const APP_NAMES: Record<string, string> = {
-  wallet: "wallet",
-  merchant: "merchant app",
-  bank: "bank",
+const KIND_NAMES: Record<Recording["kind"], string> = {
+  action: "Tap in the",
+  page: "Page load in the",
+  background: "By itself, in the",
+  request: "Request to the",
 };
 
 const EMPTY: Record<Recordings["status"], string> = {
@@ -63,7 +65,7 @@ export const RecordingList = ({
                     {kind === "page" ? `Opened ${root.name}` : root.name}
                   </span>
                   <span className="block text-sm text-muted">
-                    {`${kind === "page" ? "Page load" : "Tap"} in the ${APP_NAMES[app] ?? app}, ${summarize(recording)}`}
+                    {`${KIND_NAMES[kind]} ${APP_NAMES[app] ?? app}, ${summarize(recording)}`}
                   </span>
                 </span>
                 <time

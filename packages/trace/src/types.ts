@@ -21,11 +21,17 @@ export interface QuerySpan extends Timing {
 
 export interface CallSpan extends Timing {
   kind: "call";
+  /** Set when the call reached another service, whose trace names it as its parent */
+  id?: string;
   name: string;
+  about?: string;
   children: Span[];
 }
 
 export type Span = CallSpan | QuerySpan;
 
-/** An action is something the person did. A page is what loading a page needed. */
-export type TraceKind = "action" | "page";
+/**
+ * An action is something the person did, and a page is what loading a page needed.
+ * A request came from another service. Background work started by itself.
+ */
+export type TraceKind = "action" | "page" | "request" | "background";
