@@ -24,9 +24,11 @@ const expectGuide = async (page: Page, title: string) => {
     missing.filter({ hasNotText: "Not on the page now" }),
   ).toHaveCount(0);
   const present = keys.filter({ has: page.locator("[aria-disabled=false]") });
-  await expect(page.locator(".inspector-pin")).toHaveCount(
-    await present.count(),
-  );
+  await expect(async () => {
+    const pins = await page.locator(".inspector-pin").count();
+    expect(pins).toBeGreaterThan(0);
+    expect(pins).toBe(await present.count());
+  }).toPass();
 };
 
 test("every wallet page explains its controls", async ({ page }) => {
