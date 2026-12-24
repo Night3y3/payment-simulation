@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "start": "vite preview",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "start": "bun --bun vite preview",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0"
   },
