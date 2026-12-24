@@ -5,6 +5,7 @@ module.exports = {
   transpilePackages: [
     "@repo/auth",
     "@repo/db",
+    "@repo/inspector",
     "@repo/shared",
     "@repo/ui",
     "@repo/wallet",

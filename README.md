@@ -34,6 +34,12 @@ Bob uses `2222222222`, `bob@paysim.test` and `bob12345`. Alice's bank account nu
 
 New bank customers verify their email through the bank's simulated inbox.
 
+## Inspector
+
+Press **Inspect** in any of the three apps. It stays open as you move between them.
+
+- **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
+
 ## How it fits together
 
 ```mermaid
@@ -61,6 +67,7 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/shared`      | Bank API contract and client, webhook signatures, money   |
 | `packages/auth`        | Sign in for both Next.js apps                             |
 | `packages/db`          | Drizzle schema, migrations, seed                          |
+| `packages/inspector`   | The Inspect panel in all three apps                       |
 | `packages/ui`          | Shared components and themes                              |
 | `e2e`                  | Browser tests across all running apps                     |
 
