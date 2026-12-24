@@ -59,6 +59,20 @@ it("keeps one copy of a page that refreshes itself", async () => {
   ]);
 });
 
+it("keeps the previous copy of a page when saving the next one fails", async () => {
+  const session = randomUUID();
+  await save(session, "Transfers", "page");
+  const invalid = saveTrace({
+    session,
+    app: "wallet",
+    kind: "page",
+    startedAt: new Date(8.64e15),
+    root: root("Transfers"),
+  });
+  await expect(invalid).rejects.toThrow();
+  expect(await namesOf(session)).toEqual(["Transfers"]);
+});
+
 it("keeps the newest 50", async () => {
   const session = randomUUID();
   for (let index = 1; index <= 53; index++) {

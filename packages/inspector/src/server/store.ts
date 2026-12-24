@@ -1,4 +1,4 @@
-import { db } from "@repo/db/client";
+import { db, type Transaction } from "@repo/db/client";
 import { type Trace, traces } from "@repo/db/schema";
 import { and, desc, eq, lt, lte } from "drizzle-orm";
 
@@ -22,9 +22,12 @@ export interface TraceList {
   traces: ListedTrace[];
 }
 
-const dropRepeatedPage = async ({ session, app, kind, root }: NewTrace) => {
+const dropRepeatedPage = async (
+  tx: Transaction,
+  { session, app, kind, root }: NewTrace,
+) => {
   if (kind !== "page") return;
-  const [latest] = await db
+  const [latest] = await tx
     .select()
     .from(traces)
     .where(eq(traces.session, session))
@@ -34,11 +37,11 @@ const dropRepeatedPage = async ({ session, app, kind, root }: NewTrace) => {
     latest?.kind === "page" &&
     latest.app === app &&
     latest.root.name === root.name;
-  if (isRepeat) await db.delete(traces).where(eq(traces.id, latest.id));
+  if (isRepeat) await tx.delete(traces).where(eq(traces.id, latest.id));
 };
 
-const dropOldest = async (session: string) => {
-  const [oldest] = await db
+const dropOldest = async (tx: Transaction, session: string) => {
+  const [oldest] = await tx
     .select({ id: traces.id })
     .from(traces)
     .where(eq(traces.session, session))
@@ -46,17 +49,18 @@ const dropOldest = async (session: string) => {
     .offset(TRACES_KEPT)
     .limit(1);
   if (!oldest) return;
-  await db
+  await tx
     .delete(traces)
     .where(and(eq(traces.session, session), lte(traces.id, oldest.id)));
 };
 
-export const saveTrace = async (trace: NewTrace) => {
-  // Pages that refresh themselves would push everything else out
-  await dropRepeatedPage(trace);
-  await db.insert(traces).values(trace);
-  await dropOldest(trace.session);
-};
+export const saveTrace = (trace: NewTrace) =>
+  db.transaction(async (tx) => {
+    // Pages that refresh themselves would push everything else out
+    await dropRepeatedPage(tx, trace);
+    await tx.insert(traces).values(trace);
+    await dropOldest(tx, trace.session);
+  });
 
 /** Returns null when nothing changed since the given version */
 export const listTraces = async (
