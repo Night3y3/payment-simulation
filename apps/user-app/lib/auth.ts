@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { createAuthOptions } from "@repo/auth/options";
 import { db } from "@repo/db/client";
+import { users } from "@repo/db/schema";
+import { eq } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -8,20 +10,23 @@ export const authOptions = createAuthOptions({
   cookieName: "paysim-wallet.session",
   secret: process.env.USER_AUTH_SECRET,
   url: process.env.USER_APP_URL,
-  findAccount: (number) =>
-    db.user.findUnique({
-      where: { number },
-      select: { id: true, name: true, password: true },
-    }),
+  findAccount: async (number) => {
+    const [user] = await db
+      .select({ id: users.id, name: users.name, password: users.password })
+      .from(users)
+      .where(eq(users.number, number));
+    return user;
+  },
 });
 
 export const getUser = cache(async () => {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
-  return db.user.findUnique({
-    where: { id: Number(session.user.id) },
-    select: { id: true, name: true, number: true },
-  });
+  const [user] = await db
+    .select({ id: users.id, name: users.name, number: users.number })
+    .from(users)
+    .where(eq(users.id, Number(session.user.id)));
+  return user;
 });
 
 export const requireUser = async (returnTo = "/dashboard") => {

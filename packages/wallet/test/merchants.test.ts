@@ -1,18 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { db } from "@repo/db/client";
+import { db, requireRow } from "@repo/db/client";
+import { merchants } from "@repo/db/schema";
+import { eq } from "drizzle-orm";
 import { afterAll, expect, it } from "vitest";
 import {
   cancelPaymentRequest,
   createPaymentRequest,
   failWithdrawal,
+  getBalance,
   payPaymentRequest,
   registerMerchant,
   requestWithdrawal,
   settleWithdrawal,
 } from "../src";
-import { balanceOf, createUser, ledgerTotal } from "./helpers";
+import { createUser, ledgerTotal } from "./helpers";
 
-afterAll(() => db.$disconnect());
+afterAll(() => db.$client.end());
 
 const createRequest = async (amount = 300) => {
   const { id: merchantId } = await registerMerchant({
@@ -28,8 +31,13 @@ const createRequest = async (amount = 300) => {
   return { merchantId, id };
 };
 
-const merchantBalance = async (id: number) =>
-  (await db.merchant.findUniqueOrThrow({ where: { id } })).balance;
+const merchantBalances = async (id: number) =>
+  requireRow(
+    await db
+      .select({ balance: merchants.balance, locked: merchants.locked })
+      .from(merchants)
+      .where(eq(merchants.id, id)),
+  );
 
 it("is paid once when two people pay at the same time", async () => {
   const [{ merchantId, id }, a, b] = await Promise.all([
@@ -46,7 +54,7 @@ it("is paid once when two people pay at the same time", async () => {
     "fulfilled",
     "rejected",
   ]);
-  expect(await merchantBalance(merchantId)).toBe(300);
+  expect((await merchantBalances(merchantId)).balance).toBe(300);
   const totals = await Promise.all([ledgerTotal(a.id), ledgerTotal(b.id)]);
   expect(totals.sort()).toEqual([1000, 700]);
 });
@@ -58,9 +66,9 @@ it("stays open when the payer cannot afford it", async () => {
     createUser(1000),
   ]);
   await expect(payPaymentRequest(poor.id, id)).rejects.toThrow("Insufficient");
-  expect(await merchantBalance(merchantId)).toBe(0);
+  expect((await merchantBalances(merchantId)).balance).toBe(0);
   await payPaymentRequest(rich.id, id);
-  expect((await balanceOf(rich.id)).amount).toBe(700);
+  expect((await getBalance(rich.id)).amount).toBe(700);
 });
 
 it("cannot be paid once cancelled, or cancelled by another merchant", async () => {
@@ -84,11 +92,7 @@ it("holds a withdrawal until the bank settles or rejects it", async () => {
     createUser(1000),
   ]);
   await payPaymentRequest(payer.id, id);
-  const balances = () =>
-    db.merchant.findUniqueOrThrow({
-      where: { id: merchantId },
-      select: { balance: true, locked: true },
-    });
+  const balances = () => merchantBalances(merchantId);
   const request = (amount: number) =>
     requestWithdrawal({ merchantId, accountNumber: "500000000001", amount });
 

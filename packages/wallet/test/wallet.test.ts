@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
+import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   failDeposit,
   failWithdrawal,
+  getBalance,
   getStatement,
   openDeposit,
   requestWithdrawal,
@@ -11,9 +13,9 @@ import {
   settleWithdrawal,
   transfer,
 } from "../src";
-import { balanceOf, createUser, ledgerTotal } from "./helpers";
+import { createUser, ledgerTotal } from "./helpers";
 
-afterAll(() => db.$disconnect());
+afterAll(() => db.$client.end());
 
 const countFulfilled = (results: PromiseSettledResult<unknown>[]) =>
   results.filter(({ status }) => status === "fulfilled").length;
@@ -23,8 +25,8 @@ describe("transfer", () => {
     const [from, to] = await Promise.all([createUser(1000), createUser()]);
     await transfer({ fromUserId: from.id, toNumber: to.number, amount: 400 });
 
-    expect(await balanceOf(from.id)).toEqual({ amount: 600, locked: 0 });
-    expect(await balanceOf(to.id)).toEqual({ amount: 400, locked: 0 });
+    expect(await getBalance(from.id)).toEqual({ amount: 600, locked: 0 });
+    expect(await getBalance(to.id)).toEqual({ amount: 400, locked: 0 });
     expect(await ledgerTotal(from.id)).toBe(600);
     expect(await ledgerTotal(to.id)).toBe(400);
   });
@@ -36,7 +38,7 @@ describe("transfer", () => {
       await expect(
         transfer({ fromUserId: from.id, toNumber: to.number, amount }),
       ).rejects.toThrow("Enter a valid amount");
-      expect((await balanceOf(to.id)).amount).toBe(500);
+      expect((await getBalance(to.id)).amount).toBe(500);
     },
   );
 
@@ -59,8 +61,8 @@ describe("transfer", () => {
     );
 
     expect(countFulfilled(results)).toBe(3);
-    expect((await balanceOf(from.id)).amount).toBe(100);
-    expect((await balanceOf(to.id)).amount).toBe(900);
+    expect((await getBalance(from.id)).amount).toBe(100);
+    expect((await getBalance(to.id)).amount).toBe(900);
   });
 
   it("does not deadlock on opposing transfers", async () => {
@@ -74,7 +76,7 @@ describe("transfer", () => {
     );
 
     expect(countFulfilled(results)).toBe(10);
-    expect((await balanceOf(a.id)).amount).toBe(5000);
+    expect((await getBalance(a.id)).amount).toBe(5000);
     expect(await ledgerTotal(a.id)).toBe(5000);
   });
 });
@@ -94,13 +96,13 @@ describe("deposits", () => {
     );
 
     expect(results.filter((result) => result === "applied")).toHaveLength(1);
-    expect((await balanceOf(user.id)).amount).toBe(500);
+    expect((await getBalance(user.id)).amount).toBe(500);
   });
 
   it("ignores a mismatched amount and unknown tokens", async () => {
     const { user, token } = await open();
     expect(await settleDeposit(token, 999)).toBe("mismatch");
-    expect((await balanceOf(user.id)).amount).toBe(0);
+    expect((await getBalance(user.id)).amount).toBe(0);
     expect(await settleDeposit(randomUUID(), 500)).toBe("unknown");
   });
 
@@ -108,7 +110,7 @@ describe("deposits", () => {
     const { user, token } = await open();
     expect(await failDeposit(token, "Declined")).toBe("applied");
     expect(await settleDeposit(token, 500)).toBe("duplicate");
-    expect((await balanceOf(user.id)).amount).toBe(0);
+    expect((await getBalance(user.id)).amount).toBe(0);
   });
 });
 
@@ -122,12 +124,12 @@ describe("withdrawals", () => {
       accountNumber,
       amount: 700,
     });
-    expect(await balanceOf(id)).toEqual({ amount: 300, locked: 700 });
+    expect(await getBalance(id)).toEqual({ amount: 300, locked: 700 });
     expect(await ledgerTotal(id)).toBe(1000);
 
     expect(await settleWithdrawal(reference)).toBe("applied");
     expect(await settleWithdrawal(reference)).toBe("duplicate");
-    expect(await balanceOf(id)).toEqual({ amount: 300, locked: 0 });
+    expect(await getBalance(id)).toEqual({ amount: 300, locked: 0 });
     expect(await ledgerTotal(id)).toBe(300);
   });
 
@@ -139,7 +141,7 @@ describe("withdrawals", () => {
       amount: 700,
     });
     await failWithdrawal(reference, "Unknown account");
-    expect(await balanceOf(id)).toEqual({ amount: 1000, locked: 0 });
+    expect(await getBalance(id)).toEqual({ amount: 1000, locked: 0 });
   });
 
   it("cannot withdraw locked funds", async () => {
@@ -149,6 +151,11 @@ describe("withdrawals", () => {
       requestWithdrawal({ userId: id, accountNumber, amount: 400 }),
     ).rejects.toThrow("Insufficient balance");
   });
+});
+
+it("uses UTC whatever time zone the database is set to", async () => {
+  const { rows } = await db.execute(sql`SHOW TimeZone`);
+  expect(rows).toEqual([{ TimeZone: "UTC" }]);
 });
 
 it("pages through the statement newest first", async () => {

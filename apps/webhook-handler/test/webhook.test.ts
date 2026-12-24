@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
+import { offRampTransactions, onRampTransactions } from "@repo/db/schema";
 import type { BankEvent } from "@repo/shared/bank-contract";
 import { SIGNATURE_HEADER, signWebhook } from "@repo/shared/webhook-signature";
 import {
@@ -9,13 +10,14 @@ import {
   requestWithdrawal,
   settleDeposit,
 } from "@repo/wallet";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app";
 import { config } from "../src/config";
 import { reconcileDeposits, reconcileWithdrawals } from "../src/reconciler";
 
-afterAll(() => db.$disconnect());
+afterAll(() => db.$client.end());
 
 const createDeposit = async (amount = 500) => {
   const { id: userId } = await registerUser({
@@ -111,10 +113,10 @@ describe("webhook", () => {
 
 describe("reconciler", () => {
   const backdate = (reference: string) =>
-    db.offRampTransaction.update({
-      where: { reference },
-      data: { startTime: new Date(0) },
-    });
+    db
+      .update(offRampTransactions)
+      .set({ startTime: new Date(0) })
+      .where(eq(offRampTransactions.reference, reference));
 
   it("resubmits only withdrawals that are still waiting", async () => {
     const [stale, recent] = await Promise.all([
@@ -162,10 +164,10 @@ describe("reconciler", () => {
       createDeposit(),
       createDeposit(),
     ]);
-    await db.onRampTransaction.update({
-      where: { token: stale.token },
-      data: { startTime: new Date(0) },
-    });
+    await db
+      .update(onRampTransactions)
+      .set({ startTime: new Date(0) })
+      .where(eq(onRampTransactions.token, stale.token));
     const resendPaymentEvents = vi.fn().mockResolvedValue(undefined);
     await reconcileDeposits({ resendPaymentEvents }, new Date(1));
 

@@ -60,7 +60,7 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/wallet`      | Every operation that changes a wallet or merchant balance |
 | `packages/shared`      | Bank API contract and client, webhook signatures, money   |
 | `packages/auth`        | Sign in for both Next.js apps                             |
-| `packages/db`          | Prisma schema, migrations, seed                           |
+| `packages/db`          | Drizzle schema, migrations, seed                          |
 | `packages/ui`          | Shared components and themes                              |
 | `e2e`                  | Browser tests across all running apps                     |
 
@@ -102,17 +102,18 @@ This is a simulator, not a template for production.
 
 ## Commands
 
-| Command              | Purpose                                                 |
-| -------------------- | ------------------------------------------------------- |
-| `bun run dev`        | Start everything with reload                            |
-| `bun run build`      | Build everything                                        |
-| `bun run start`      | Start the production builds                             |
-| `bun run test`       | Unit and integration tests, against `TEST_DATABASE_URL` |
-| `bun run e2e`        | Browser tests, against the production builds            |
-| `bun run lint`       | ESLint                                                  |
-| `bun run typecheck`  | TypeScript                                              |
-| `bun run db:migrate` | Create a migration after a schema change                |
-| `bun run db:studio`  | Browse the database                                     |
+| Command               | Purpose                                                 |
+| --------------------- | ------------------------------------------------------- |
+| `bun run dev`         | Start everything with reload                            |
+| `bun run build`       | Build everything                                        |
+| `bun run start`       | Start the production builds                             |
+| `bun run test`        | Unit and integration tests, against `TEST_DATABASE_URL` |
+| `bun run e2e`         | Browser tests, against the production builds            |
+| `bun run lint`        | ESLint                                                  |
+| `bun run typecheck`   | TypeScript                                              |
+| `bun run db:generate` | Create a migration after a schema change                |
+| `bun run db:migrate`  | Apply migrations                                        |
+| `bun run db:studio`   | Browse the database                                     |
 
 Use `bun run test`, not `bun test`, which starts Bun's own test runner.
 

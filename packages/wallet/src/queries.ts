@@ -1,22 +1,37 @@
-import { db } from "@repo/db/client";
+import { db, requireRow } from "@repo/db/client";
+import {
+  balances,
+  ledgerEntries,
+  offRampTransactions,
+  onRampTransactions,
+} from "@repo/db/schema";
+import { and, desc, eq, lt } from "drizzle-orm";
 
 const PAGE_SIZE = 20;
 
-export const getBalance = (userId: number) =>
-  db.balance.findUniqueOrThrow({
-    where: { userId },
-    select: { amount: true, locked: true },
-  });
+export const getBalance = async (userId: number) =>
+  requireRow(
+    await db
+      .select({ amount: balances.amount, locked: balances.locked })
+      .from(balances)
+      .where(eq(balances.userId, userId)),
+  );
 
 export const getStatement = async (
   userId: number,
   { before, limit = PAGE_SIZE }: { before?: number; limit?: number } = {},
 ) => {
-  const rows = await db.ledgerEntry.findMany({
-    where: { userId, ...(before && { id: { lt: before } }) },
-    orderBy: { id: "desc" },
-    take: limit + 1,
-  });
+  const rows = await db
+    .select()
+    .from(ledgerEntries)
+    .where(
+      and(
+        eq(ledgerEntries.userId, userId),
+        before ? lt(ledgerEntries.id, before) : undefined,
+      ),
+    )
+    .orderBy(desc(ledgerEntries.id))
+    .limit(limit + 1);
   const entries = rows.slice(0, limit);
   return {
     entries,
@@ -25,15 +40,17 @@ export const getStatement = async (
 };
 
 export const getRecentDeposits = (userId: number, limit = 5) =>
-  db.onRampTransaction.findMany({
-    where: { userId },
-    orderBy: { startTime: "desc" },
-    take: limit,
-  });
+  db
+    .select()
+    .from(onRampTransactions)
+    .where(eq(onRampTransactions.userId, userId))
+    .orderBy(desc(onRampTransactions.startTime))
+    .limit(limit);
 
 export const getRecentWithdrawals = (userId: number, limit = 5) =>
-  db.offRampTransaction.findMany({
-    where: { userId },
-    orderBy: { startTime: "desc" },
-    take: limit,
-  });
+  db
+    .select()
+    .from(offRampTransactions)
+    .where(eq(offRampTransactions.userId, userId))
+    .orderBy(desc(offRampTransactions.startTime))
+    .limit(limit);

@@ -1,79 +1,84 @@
-import { Prisma } from "@repo/db/client";
-import type { LedgerEntryType } from "@repo/db/types";
+import type { Transaction } from "@repo/db/client";
+import {
+  balances,
+  type LedgerEntry,
+  ledgerEntries,
+  merchants,
+} from "@repo/db/schema";
 import { isValidAmount } from "@repo/shared/money";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { WalletError } from "./errors";
-
-export type Transaction = Prisma.TransactionClient;
 
 type Entry = {
   userId: number;
-  type: LedgerEntryType;
+  type: LedgerEntry["type"];
   amount: number;
   description: string;
 };
 
-const isRecordNotFound = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === "P2025";
+type BalanceChange = { amount?: number; locked?: number };
 
 export const assertAmount = (amount: number) => {
   if (!isValidAmount(amount)) throw new WalletError("Enter a valid amount");
 };
 
-const requireFunds = async <T>(update: Promise<T>) => {
-  try {
-    return await update;
-  } catch (error) {
-    if (isRecordNotFound(error)) throw new WalletError("Insufficient balance");
-    throw error;
-  }
+const requireFunds = <T>([row]: T[]) => {
+  if (!row) throw new WalletError("Insufficient balance");
+  return row;
 };
 
-export const updateBalance = (
+export const updateBalance = async (
   tx: Transaction,
   userId: number,
-  change: { amount?: number; locked?: number },
-) => {
-  const { amount = 0, locked = 0 } = change;
-  return requireFunds(
-    tx.balance.update({
-      where: {
-        userId,
-        amount: { gte: Math.max(0, -amount) },
-        locked: { gte: Math.max(0, -locked) },
-      },
-      data: { amount: { increment: amount }, locked: { increment: locked } },
-    }),
+  { amount = 0, locked = 0 }: BalanceChange,
+) =>
+  requireFunds(
+    await tx
+      .update(balances)
+      .set({
+        amount: sql`${balances.amount} + ${amount}`,
+        locked: sql`${balances.locked} + ${locked}`,
+      })
+      .where(
+        and(
+          eq(balances.userId, userId),
+          gte(balances.amount, Math.max(0, -amount)),
+          gte(balances.locked, Math.max(0, -locked)),
+        ),
+      )
+      .returning({ amount: balances.amount, locked: balances.locked }),
   );
-};
 
 export const updateMerchantBalance = async (
   tx: Transaction,
   id: number,
-  change: { amount?: number; locked?: number },
-) => {
-  const { amount = 0, locked = 0 } = change;
-  const merchant = await requireFunds(
-    tx.merchant.update({
-      where: {
-        id,
-        balance: { gte: Math.max(0, -amount) },
-        locked: { gte: Math.max(0, -locked) },
-      },
-      data: { balance: { increment: amount }, locked: { increment: locked } },
-    }),
+  { amount = 0, locked = 0 }: BalanceChange,
+) =>
+  requireFunds(
+    await tx
+      .update(merchants)
+      .set({
+        balance: sql`${merchants.balance} + ${amount}`,
+        locked: sql`${merchants.locked} + ${locked}`,
+      })
+      .where(
+        and(
+          eq(merchants.id, id),
+          gte(merchants.balance, Math.max(0, -amount)),
+          gte(merchants.locked, Math.max(0, -locked)),
+        ),
+      )
+      .returning({ amount: merchants.balance, locked: merchants.locked }),
   );
-  return { amount: merchant.balance, locked: merchant.locked };
-};
 
 export const recordEntry = (
   tx: Transaction,
   entry: Entry,
   balance: { amount: number; locked: number },
 ) =>
-  tx.ledgerEntry.create({
-    data: { ...entry, balanceAfter: balance.amount + balance.locked },
-  });
+  tx
+    .insert(ledgerEntries)
+    .values({ ...entry, balanceAfter: balance.amount + balance.locked });
 
 export const postEntry = async (tx: Transaction, entry: Entry) => {
   const balance = await updateBalance(tx, entry.userId, {
