@@ -74,7 +74,7 @@ export const startDeposit = async (page: Page, amount: string) => {
 
 export const deposit = async (page: Page, amount: string) => {
   await startDeposit(page, amount);
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
   await page.waitForURL(`${urls.wallet}/transfer`);
   await expect(page.getByText("Completed")).toBeVisible();
 };

@@ -39,6 +39,7 @@ New bank customers verify their email through the bank's simulated inbox.
 Press **Inspect** in any of the three apps. It stays open as you move between them.
 
 - **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
+- **SQL** lists the queries each tap ran, in order. Switch between the skeleton with its placeholders and the actual query with the values filled in.
 
 Opening it also starts recording what your taps run: every SQL query with its values, for the last 50 taps and page loads. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
 

@@ -225,6 +225,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@repo/db": "*",
+        "@repo/shared": "*",
         "@repo/trace": "*",
         "drizzle-orm": "^0.45.4",
       },

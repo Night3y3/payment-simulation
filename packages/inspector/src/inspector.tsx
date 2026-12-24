@@ -4,14 +4,19 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
 import { setOpenTab, type Tab, useOpenTab } from "./panel-state";
+import { SqlTab } from "./sql-tab";
 import "./styles.css";
+import { useRecordings } from "./use-recordings";
 
 interface InspectorProps {
   guides: PageGuide[];
   pathname: string;
 }
 
-const TABS: { id: Tab; label: string }[] = [{ id: "guide", label: "Guide" }];
+const TABS: { id: Tab; label: string }[] = [
+  { id: "guide", label: "Guide" },
+  { id: "sql", label: "SQL" },
+];
 
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
@@ -20,6 +25,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   const launcher = useRef<HTMLButtonElement>(null);
   const selectedTab = useRef<HTMLButtonElement>(null);
   const isOpen = openTab !== undefined;
+  const { clear, ...recordings } = useRecordings(isOpen, openTab === "sql");
 
   useEffect(() => {
     document.documentElement.toggleAttribute("data-inspector", isOpen);
@@ -106,7 +112,11 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         aria-labelledby={`inspector-tab-${openTab}`}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        <GuideTab guide={findGuide(guides, pathname)} />
+        {openTab === "guide" ? (
+          <GuideTab guide={findGuide(guides, pathname)} />
+        ) : (
+          <SqlTab {...recordings} onClear={clear} />
+        )}
       </div>
     </aside>
   );
