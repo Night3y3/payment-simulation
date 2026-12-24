@@ -1,10 +1,11 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { createPool } from "./pool";
+import { tracePool } from "./trace-pool";
 
 const createClient = () => {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return drizzle(createPool(connectionString));
+  return drizzle(tracePool(createPool(connectionString)));
 };
 
 type Database = ReturnType<typeof createClient>;

@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@repo/db": "*",
+    "@repo/inspector": "*",
     "@repo/shared": "*",
+    "@repo/trace": "*",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.45.4",

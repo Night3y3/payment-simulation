@@ -8,6 +8,7 @@ import { getPaymentRequests } from "@repo/wallet";
 import { RequestActions } from "../../components/RequestActions";
 import { requestPayment } from "../../lib/actions";
 import { requireMerchant } from "../../lib/auth";
+import { recordPage } from "../../lib/recorder";
 
 const STATUS: Record<
   PaymentRequest["status"],
@@ -18,7 +19,7 @@ const STATUS: Record<
   Cancelled: { label: "Cancelled", className: "text-negative" },
 };
 
-export default async function PaymentsPage() {
+export default recordPage("Payments", async function PaymentsPage() {
   const merchant = await requireMerchant();
   const requests = await getPaymentRequests(merchant.id);
   const isWaiting = requests.some(({ status }) => status === "Open");
@@ -86,4 +87,4 @@ export default async function PaymentsPage() {
       </div>
     </>
   );
-}
+});

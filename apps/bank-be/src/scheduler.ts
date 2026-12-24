@@ -1,4 +1,5 @@
 import { withoutValues } from "@repo/db/errors";
+import { untraced } from "@repo/trace";
 import { deliverDueEvents, nextDeliveryAt } from "./services/outbox";
 import { expirePayments, nextPaymentExpiry } from "./services/payments";
 
@@ -35,7 +36,7 @@ export const wakeScheduler = () => {
   wakeRequested = true;
   if (running) return;
   clearTimeout(timer);
-  running = tick();
+  running = untraced(tick);
 };
 
 export const startScheduler = () => {

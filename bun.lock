@@ -14,7 +14,9 @@
       "version": "1.0.0",
       "dependencies": {
         "@repo/db": "*",
+        "@repo/inspector": "*",
         "@repo/shared": "*",
+        "@repo/trace": "*",
         "bcrypt": "^6.0.0",
         "cookie-parser": "^1.4.7",
         "drizzle-orm": "^0.45.4",
@@ -189,6 +191,7 @@
       "name": "@repo/db",
       "version": "0.0.0",
       "dependencies": {
+        "@repo/trace": "*",
         "drizzle-orm": "^0.45.4",
         "pg": "^8.23.1",
       },
@@ -220,9 +223,16 @@
     "packages/inspector": {
       "name": "@repo/inspector",
       "version": "0.0.0",
+      "dependencies": {
+        "@repo/db": "*",
+        "@repo/trace": "*",
+        "drizzle-orm": "^0.45.4",
+      },
       "devDependencies": {
         "@repo/eslint-config": "*",
         "@repo/typescript-config": "*",
+        "@types/express": "^5.0.0",
+        "@types/node": "^22.5.1",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.2.0",
         "eslint": "^9.8.0",
@@ -230,9 +240,15 @@
         "vitest": "^5.1.2",
       },
       "peerDependencies": {
+        "express": "^5.1.0",
+        "next": "^16.5.3",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
+      "optionalPeers": [
+        "express",
+        "next",
+      ],
     },
     "packages/shared": {
       "name": "@repo/shared",
@@ -240,6 +256,18 @@
       "dependencies": {
         "zod": "^4.6.7",
       },
+      "devDependencies": {
+        "@repo/eslint-config": "*",
+        "@repo/typescript-config": "*",
+        "@types/node": "^22.5.1",
+        "eslint": "^9.8.0",
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2",
+      },
+    },
+    "packages/trace": {
+      "name": "@repo/trace",
+      "version": "0.0.0",
       "devDependencies": {
         "@repo/eslint-config": "*",
         "@repo/typescript-config": "*",
@@ -521,6 +549,8 @@
     "@repo/inspector": ["@repo/inspector@workspace:packages/inspector"],
 
     "@repo/shared": ["@repo/shared@workspace:packages/shared"],
+
+    "@repo/trace": ["@repo/trace@workspace:packages/trace"],
 
     "@repo/typescript-config": ["@repo/typescript-config@workspace:packages/typescript-config"],
 

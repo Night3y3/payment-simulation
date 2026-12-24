@@ -40,6 +40,8 @@ Press **Inspect** in any of the three apps. It stays open as you move between th
 
 - **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
 
+Opening it also starts recording what your taps run: every SQL query with its values, for the last 50 taps and page loads. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
+
 ## How it fits together
 
 ```mermaid
@@ -67,7 +69,8 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/shared`      | Bank API contract and client, webhook signatures, money   |
 | `packages/auth`        | Sign in for both Next.js apps                             |
 | `packages/db`          | Drizzle schema, migrations, seed                          |
-| `packages/inspector`   | The Inspect panel in all three apps                       |
+| `packages/inspector`   | The Inspect panel, and storage for its recordings         |
+| `packages/trace`       | Follows a request through functions and SQL               |
 | `packages/ui`          | Shared components and themes                              |
 | `e2e`                  | Browser tests across all running apps                     |
 
@@ -104,6 +107,7 @@ A withdrawal runs the other way. The wallet moves the amount from available to h
 
 This is a simulator, not a template for production.
 
+- The inspector shows real query values, including some about other people, such as the balance of someone you pay. Set `INSPECTOR=off` if anyone else can reach your copy.
 - Sign in attempts are counted in memory, so the count restarts with the app and is not shared between instances.
 - The simulated inbox stays in the browser that opened the account, for 24 hours. If you lose it before verifying, sign up again with another email.
 
