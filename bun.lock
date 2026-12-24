@@ -199,6 +199,7 @@
         "drizzle-kit": "^0.31.11",
         "eslint": "^9.8.0",
         "typescript": "^5.9.3",
+        "vitest": "^5.1.2",
       },
     },
     "packages/eslint-config": {

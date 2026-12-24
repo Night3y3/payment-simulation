@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 
@@ -27,7 +28,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   } else if (isClientError(error)) {
     res.status(error.status).json({ message: "Invalid request" });
   } else {
-    console.error(error);
+    console.error(withoutValues(error));
     res.status(500).json({ message: "Something went wrong. Try again." });
   }
 };

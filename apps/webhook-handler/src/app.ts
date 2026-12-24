@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import { bankEventSchema, type BankEvent } from "@repo/shared/bank-contract";
 import {
   SIGNATURE_HEADER,
@@ -42,7 +43,7 @@ const parseEvent = (body: string) => {
 };
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
-  console.error(error);
+  console.error(withoutValues(error));
   if (res.headersSent) return next(error);
   res.status(500).json({ message: "Could not process the event" });
 };

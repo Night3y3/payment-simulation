@@ -1,4 +1,5 @@
-import { db, isUniqueViolation } from "@repo/db/client";
+import { db } from "@repo/db/client";
+import { isUniqueViolation } from "@repo/db/errors";
 import { bankAccounts, bankPayouts } from "@repo/db/schema";
 import type { CreatePayout } from "@repo/shared/bank-contract";
 import { and, eq } from "drizzle-orm";
