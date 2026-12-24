@@ -26,7 +26,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { ...devices["Desktop Chrome"], trace: "retain-on-failure" },
   webServer: Object.entries(servers).map(([workspace, url]) => ({
-    command: `npm start --workspace ${workspace}`,
+    command: `bun run --filter ${workspace} start`,
     cwd: "..",
     url,
     reuseExistingServer: !process.env.CI,

@@ -1,0 +1,6 @@
+[run]
+bun = true
+
+[test]
+# `bun test` would use the development database. Run `bun run test` instead
+root = "scripts"
