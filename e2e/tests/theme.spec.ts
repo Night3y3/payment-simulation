@@ -63,3 +63,21 @@ test("choosing the device's theme follows the device again", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   await expectTheme(page, "dark");
 });
+
+test("a page catches up when the device changes while it loads", async ({
+  page,
+}) => {
+  let startLoading = () => {};
+  const isReleased = new Promise<void>((resolve) => (startLoading = resolve));
+  await page.route("**/*.js", async (route) => {
+    await isReleased;
+    await route.continue();
+  });
+  await page.goto(BANK, { waitUntil: "commit" });
+  await expectTheme(page, "light");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  startLoading();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  await expectTheme(page, "dark");
+});

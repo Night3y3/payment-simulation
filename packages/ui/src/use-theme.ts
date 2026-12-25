@@ -22,6 +22,8 @@ const subscribe = (onChange: () => void) => {
   window.addEventListener(THEME_CHANGE, update);
   // Another tab may have changed the theme
   document.addEventListener("visibilitychange", update);
+  // The device may have changed while the page was loading
+  update();
   return () => {
     device.removeEventListener("change", update);
     window.removeEventListener(THEME_CHANGE, update);
