@@ -36,6 +36,7 @@
     "@repo/db": "*",
     "@repo/shared": "*",
     "@repo/trace": "*",
+    "@repo/ui": "*",
     "drizzle-orm": "^0.45.4"
   },
   "peerDependenciesMeta": {

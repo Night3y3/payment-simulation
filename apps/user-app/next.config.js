@@ -11,5 +11,7 @@ module.exports = {
     "@repo/ui",
     "@repo/wallet",
   ],
+  // The dev server would print the arguments of every action, passwords included
+  logging: { serverFunctions: false },
   serverExternalPackages: ["bcrypt", "pg"],
 };
