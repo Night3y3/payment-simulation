@@ -1,8 +1,7 @@
-import { buttonClass } from "@repo/ui/button";
 import { getStatement } from "@repo/wallet";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { EntryList } from "../../../components/EntryList";
+import { toEntry } from "../../../components/EntryList";
+import { TransactionsView } from "../../../components/TransactionsView";
 import { requireUser } from "../../../lib/auth";
 import { recordPage } from "../../../lib/recorder";
 
@@ -17,23 +16,18 @@ export default recordPage(
   async function TransactionsPage({ searchParams }: TransactionsPageProps) {
     const user = await requireUser("/transactions");
     const cursor = Number((await searchParams).before);
-    const { entries, nextCursor } = await getStatement(user.id, {
-      before: Number.isSafeInteger(cursor) && cursor > 0 ? cursor : undefined,
-    });
+    const before =
+      Number.isSafeInteger(cursor) && cursor > 0 ? cursor : undefined;
+    const { entries, nextCursor } = await getStatement(user.id, { before });
 
+    // Next.js keeps the view when only the query changes, so the key makes it read the new page
     return (
-      <>
-        <h1 className="mb-6">History</h1>
-        <EntryList entries={entries} />
-        {nextCursor && (
-          <Link
-            href={`/transactions?before=${nextCursor}`}
-            className={`mt-6 ${buttonClass("secondary")}`}
-          >
-            Show older
-          </Link>
-        )}
-      </>
+      <TransactionsView
+        key={before}
+        userId={user.id}
+        before={before}
+        real={{ entries: entries.map(toEntry), nextCursor }}
+      />
     );
   },
 );

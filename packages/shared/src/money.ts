@@ -19,5 +19,7 @@ export const parseRupees = (input: string): number | null => {
   return isValidAmount(paise) ? paise : null;
 };
 
-export const formatPaise = (paise: number) =>
-  formatter.format(paise / PAISE_PER_RUPEE);
+export const formatPaise = (paise: number | null) =>
+  paise === null || Number.isNaN(paise)
+    ? "Unknown amount"
+    : formatter.format(paise / PAISE_PER_RUPEE);

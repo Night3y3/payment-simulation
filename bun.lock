@@ -47,7 +47,9 @@
       "version": "1.0.0",
       "dependencies": {
         "@fontsource-variable/anek-latin": "^5.2.0",
+        "@repo/db": "*",
         "@repo/inspector": "*",
+        "@repo/practice": "*",
         "@repo/shared": "*",
         "@repo/ui": "*",
         "react": "^19.3.1",
@@ -176,6 +178,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@repo/db": "*",
+        "@repo/practice": "*",
         "@repo/trace": "*",
         "@repo/ui": "*",
         "bcrypt": "^6.0.0",
@@ -278,7 +281,9 @@
       },
       "devDependencies": {
         "@repo/eslint-config": "*",
+        "@repo/shared": "*",
         "@repo/typescript-config": "*",
+        "@repo/wallet": "*",
         "@types/node": "^22.5.1",
         "@types/react": "^19.3.4",
         "eslint": "^9.8.0",
@@ -325,6 +330,7 @@
       "name": "@repo/ui",
       "version": "0.0.0",
       "dependencies": {
+        "@repo/practice": "*",
         "@repo/shared": "*",
       },
       "devDependencies": {

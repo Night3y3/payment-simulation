@@ -1,7 +1,7 @@
 "use server";
 
 import { hashPassword, newPasswordSchema } from "@repo/auth/password";
-import { BANK_NAME } from "@repo/shared/bank-contract";
+import { BANK_NAME } from "@repo/shared/bank-name";
 import { formatPaise } from "@repo/shared/money";
 import type { FormValues } from "@repo/ui/action-form";
 import {

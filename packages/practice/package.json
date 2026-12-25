@@ -25,7 +25,9 @@
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
+    "@repo/shared": "*",
     "@repo/typescript-config": "*",
+    "@repo/wallet": "*",
     "@types/node": "^22.5.1",
     "@types/react": "^19.3.4",
     "eslint": "^9.8.0",

@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bank-reads": "./src/bank-reads.ts",
     "./client": "./src/client.ts",
     "./errors": "./src/errors.ts",
+    "./reader": "./src/reader.ts",
+    "./require-row": "./src/require-row.ts",
     "./schema": "./src/schema.ts"
   },
   "scripts": {

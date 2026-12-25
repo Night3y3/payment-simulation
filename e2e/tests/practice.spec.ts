@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createMerchant, createWallet, urls } from "./actors";
+import {
+  createBankAccount,
+  createMerchant,
+  createWallet,
+  expectBalance,
+  urls,
+} from "./actors";
 
 const panel = (page: Page) =>
   page.getByRole("complementary", { name: "Inspector" });
@@ -80,4 +86,93 @@ test("signed-out visitors are asked to sign in", async ({ page }) => {
   await panel(page).getByRole("tab", { name: "Practice" }).click();
   await panel(page).getByRole("button", { name: "Fetch real data" }).click();
   await expect(panel(page).getByText("Sign in to practise.")).toBeVisible();
+});
+
+const balance = (page: Page) => page.getByRole("region", { name: "Balance" });
+
+const PRACTICE_NOTICE = "You are practising on a copy.";
+
+test("the wallet follows the copy, and the real balance stays", async ({
+  page,
+}) => {
+  await createWallet(page, "Asha");
+  await startPractice(page);
+  await runSql(
+    page,
+    `BEGIN;
+    UPDATE "Balance" SET "amount" = 250000, "locked" = 50000;
+    INSERT INTO "LedgerEntry" ("userId", "type", "amount", "balanceAfter", "description")
+      SELECT "userId", 'Deposit', 300000, 300000, 'Practice salary' FROM "Balance";
+    COMMIT;`,
+  );
+  await expect(balance(page)).toContainText("₹2,500.00");
+  await expect(balance(page)).toContainText("₹500.00 held");
+  await expect(
+    page.getByRole("main").getByText("Practice salary"),
+  ).toBeVisible();
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "History" }).click();
+  await expect(
+    page.getByRole("main").getByText("Practice salary"),
+  ).toBeVisible();
+  await nav.getByRole("link", { name: "Send" }).click();
+  await expect(page.getByText("₹2,500.00 available")).toBeVisible();
+
+  await page.getByLabel("Phone number").fill("1111111111");
+  await page.getByLabel("Amount in rupees").fill("5");
+  await page.getByRole("button", { name: "Send money" }).click();
+  await expect(page.getByText(PRACTICE_NOTICE)).toBeVisible();
+
+  await panel(page).getByRole("button", { name: "Stop practising" }).click();
+  await panel(page).getByRole("button", { name: "Drop my changes" }).click();
+  await expect(page.getByText("₹0.00 available")).toBeVisible();
+  await expectBalance(page, "₹0.00");
+});
+
+test("keeps the page when the copy cannot be read", async ({ page }) => {
+  await createWallet(page, "Asha");
+  await startPractice(page);
+  await runSql(page, `DELETE FROM "Balance"`);
+  await expect(
+    panel(page).getByText("The page could not read your copy"),
+  ).toBeVisible();
+  await expect(balance(page)).toContainText("₹0.00");
+  await runSql(
+    page,
+    `INSERT INTO "Balance" ("userId", "amount", "locked")
+    SELECT "id", 700, 0 FROM "User"`,
+  );
+  await expect(balance(page)).toContainText("₹7.00");
+  await expect(
+    panel(page).getByText("The page could not read your copy"),
+  ).toBeHidden();
+});
+
+test("merchant and bank pages follow their copies", async ({ page }) => {
+  await createMerchant(page, "Tea Stall");
+  await startPractice(page);
+  await runSql(
+    page,
+    `INSERT INTO "PaymentRequest" ("id", "merchantId", "amount", "description")
+    SELECT gen_random_uuid(), "id", 12300, 'Practice order' FROM "Merchant"`,
+  );
+  const request = page.getByRole("listitem").filter({
+    hasText: "Practice order",
+  });
+  await expect(request).toContainText("₹123.00");
+  await request.getByRole("button", { name: "Cancel request" }).click();
+  await expect(request.getByText(PRACTICE_NOTICE)).toBeVisible();
+
+  await createBankAccount(page);
+  await panel(page).getByRole("button", { name: "Fetch real data" }).click();
+  await runSql(page, `UPDATE bank."BankAccount" SET "balance" = 4200`);
+  await expect(page.getByRole("definition").first()).toHaveText("₹42.00");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Passbook Bank" }),
+  ).toBeVisible();
+  await expect(
+    panel(page).getByRole("button", { name: "Fetch real data" }),
+  ).toBeVisible();
 });
