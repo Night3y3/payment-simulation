@@ -3,6 +3,7 @@ import { createAuthOptions } from "@repo/auth/options";
 import { db } from "@repo/db/client";
 import { merchants } from "@repo/db/schema";
 import { traced } from "@repo/trace";
+import { selectMerchant } from "@repo/wallet/reads";
 import { eq } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -31,16 +32,7 @@ export const requireMerchant = cache(
     async () => {
       const session = await getServerSession(authOptions);
       if (!session?.user) redirect("/signin");
-      const [merchant] = await db
-        .select({
-          id: merchants.id,
-          name: merchants.name,
-          email: merchants.email,
-          balance: merchants.balance,
-          locked: merchants.locked,
-        })
-        .from(merchants)
-        .where(eq(merchants.id, Number(session.user.id)));
+      const [merchant] = await selectMerchant(db, Number(session.user.id));
       if (!merchant) redirect("/signin");
       return merchant;
     },

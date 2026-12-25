@@ -1,4 +1,4 @@
-import { BANK_NAME } from "@repo/shared/bank-contract";
+import { BANK_NAME } from "@repo/shared/bank-name";
 import { formatPaise } from "@repo/shared/money";
 import { ActionForm, type ActionResult, type FormValues } from "./action-form";
 import { Field } from "./field";

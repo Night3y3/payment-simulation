@@ -1,12 +1,16 @@
+import { stopPractice } from "@repo/practice/practice";
 import { Button } from "@repo/ui/button";
 import { Field } from "@repo/ui/field";
 import { Notice } from "@repo/ui/notice";
 import { FormPage } from "@repo/ui/shell";
+import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { post } from "../api";
 import { useSubmit } from "../use-submit";
 
 export const LoginPage = () => {
+  // The copy belongs to whoever was signed in before
+  useEffect(stopPractice, []);
   const navigate = useNavigate();
   const { state } = useLocation();
   const { error, pending, onSubmit } = useSubmit(async (values) => {

@@ -1,11 +1,12 @@
 "use client";
 
+import { stopPractice } from "@repo/practice/practice";
 import { ActionForm } from "@repo/ui/action-form";
 import { Field } from "@repo/ui/field";
 import { Notice } from "@repo/ui/notice";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import type { InputHTMLAttributes } from "react";
+import { type InputHTMLAttributes, useEffect } from "react";
 import { TOO_MANY_ATTEMPTS } from "./errors";
 
 interface SignInFormProps {
@@ -26,6 +27,8 @@ const errorMessages = (label: string): Record<string, string> => ({
 
 export const SignInForm = ({ identifier }: SignInFormProps) => {
   const params = useSearchParams();
+  // The copy belongs to whoever was signed in before
+  useEffect(stopPractice, []);
 
   return (
     <ActionForm

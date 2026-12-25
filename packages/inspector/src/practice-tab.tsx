@@ -50,7 +50,8 @@ const Start = ({
       <h3 className="text-xl font-semibold">Practise SQL on your own data</h3>
       <p className="mt-1 text-muted">
         You get a private copy of your rows, in a Postgres that runs in this
-        browser tab. Change anything. The real database never sees it.
+        browser tab. Change anything. The page beside you follows the copy, and
+        the real database never sees it.
       </p>
     </div>
     {notice && <Notice tone="negative">{notice}</Notice>}
@@ -212,7 +213,7 @@ export const PracticeTab = () => {
       />
     );
   }
-  const { connection, owner, hasChanges } = practice;
+  const { connection, owner, hasChanges, isPageStale } = practice;
   return (
     <>
       <div className="sticky top-0 z-10 flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-3 border-b border-line bg-surface px-5 py-2.5">
@@ -232,6 +233,14 @@ export const PracticeTab = () => {
           />
         </div>
       </div>
+      {isPageStale && (
+        <div className="px-5 pt-4">
+          <Notice tone="negative">
+            The page could not read your copy, for example because a row it
+            needs is gone. It shows what it had before.
+          </Notice>
+        </div>
+      )}
       <Editor tables={connection.tables} starter={STARTERS[owner.app]} />
     </>
   );

@@ -1,17 +1,11 @@
 import { db, requireRow } from "@repo/db/client";
 import { isUniqueViolation } from "@repo/db/errors";
-import {
-  merchants,
-  offRampTransactions,
-  paymentRequests,
-} from "@repo/db/schema";
+import { merchants, paymentRequests } from "@repo/db/schema";
 import { traced } from "@repo/trace";
-import { and, desc, eq, getTableColumns } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { WalletError } from "./errors";
 import { assertAmount, postEntry, updateMerchantBalance } from "./ledger";
-
-const RECENT_REQUESTS = 50;
-const RECENT_WITHDRAWALS = 10;
+import { selectMerchantWithdrawals, selectPaymentRequests } from "./reads";
 
 type NewMerchant = { name: string; email: string; passwordHash: string };
 type NewPaymentRequest = {
@@ -75,13 +69,7 @@ export const cancelPaymentRequest = traced(
 export const getPaymentRequests = traced(
   "getPaymentRequests",
   "Loads the latest requests",
-  (merchantId: number) =>
-    db
-      .select()
-      .from(paymentRequests)
-      .where(eq(paymentRequests.merchantId, merchantId))
-      .orderBy(desc(paymentRequests.createdAt))
-      .limit(RECENT_REQUESTS),
+  (merchantId: number) => selectPaymentRequests(db, merchantId),
 );
 
 export const getPaymentRequest = traced(
@@ -127,11 +115,5 @@ export const payPaymentRequest = traced(
 export const getMerchantWithdrawals = traced(
   "getMerchantWithdrawals",
   "Loads the latest withdrawals",
-  (merchantId: number) =>
-    db
-      .select()
-      .from(offRampTransactions)
-      .where(eq(offRampTransactions.merchantId, merchantId))
-      .orderBy(desc(offRampTransactions.startTime))
-      .limit(RECENT_WITHDRAWALS),
+  (merchantId: number) => selectMerchantWithdrawals(db, merchantId),
 );

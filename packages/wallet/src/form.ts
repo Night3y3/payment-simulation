@@ -1,8 +1,8 @@
 import { withoutValues } from "@repo/db/errors";
 import type { BankClient } from "@repo/shared/bank-client";
+import { BANK_NAME } from "@repo/shared/bank-name";
 import {
   accountNumberSchema,
-  BANK_NAME,
   type CreatePayout,
 } from "@repo/shared/bank-contract";
 import { formatPaise, parseRupees } from "@repo/shared/money";

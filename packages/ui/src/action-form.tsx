@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "./button";
 import { Notice } from "./notice";
 import { useIsHydrated } from "./use-is-hydrated";
+import { useRealAction } from "./use-real-action";
 
 export type FormValues = Record<string, FormDataEntryValue>;
 
@@ -24,6 +25,7 @@ export const ActionForm = ({
   submitLabel,
   children,
 }: ActionFormProps) => {
+  const run = useRealAction(action);
   const [result, setResult] = useState<ActionResult>({});
   const [pending, setPending] = useState(false);
   // Before hydration the browser would submit by itself and put the values in the URL
@@ -35,7 +37,9 @@ export const ActionForm = ({
     setPending(true);
     setResult({});
     try {
-      const outcome = await action(Object.fromEntries(new FormData(form)));
+      const outcome: ActionResult = await run(
+        Object.fromEntries(new FormData(form)),
+      );
       if (outcome.redirectTo) {
         window.location.assign(outcome.redirectTo);
         return;

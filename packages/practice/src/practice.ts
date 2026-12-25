@@ -12,6 +12,8 @@ type State =
       /** Goes up after every run, so pages know when to read again */
       version: number;
       hasChanges: boolean;
+      /** The page could not read the copy, so it still shows what it had */
+      isPageStale: boolean;
     };
 
 const OFF: State = { status: "off" };
@@ -65,6 +67,7 @@ export const fetchRealData = async () => {
       owner: snapshot.owner,
       version: 0,
       hasChanges: false,
+      isPageStale: false,
     });
   } catch (error) {
     setState({ status: "off", notice: messageOf(error) });
@@ -87,6 +90,7 @@ export const run = async (sql: string): Promise<RunResult | undefined> => {
         ...state,
         version: state.version + 1,
         hasChanges: state.hasChanges || changesData(result),
+        isPageStale: false,
       });
     }
     return result;
@@ -108,6 +112,12 @@ export const usePractice = () =>
     () => OFF,
   );
 
+const markPageStale = (db: Reader) => {
+  if (state.status === "ready" && state.connection.db === db) {
+    setState({ ...state, isPageStale: true });
+  }
+};
+
 export const useIsPractising = () => usePractice().status === "ready";
 
 /** Real data from the server, or the same query on the practice copy while practising */
@@ -116,7 +126,7 @@ export const usePracticeData = <T>(
   load: (db: Reader) => Promise<T>,
 ): T => {
   const practice = usePractice();
-  const [copy, setCopy] = useState<T>();
+  const [copy, setCopy] = useState<{ db: Reader; data: T }>();
   const latestLoad = useRef(load);
   useEffect(() => {
     latestLoad.current = load;
@@ -128,14 +138,13 @@ export const usePracticeData = <T>(
     if (!db) return;
     let isCurrent = true;
     latestLoad.current(db).then(
-      (data) => isCurrent && setCopy(data),
-      // The change made the page unreadable, for example by dropping a table, so keep what it showed
-      () => undefined,
+      (data) => isCurrent && setCopy({ db, data }),
+      () => isCurrent && markPageStale(db),
     );
     return () => {
       isCurrent = false;
     };
   }, [db, version]);
 
-  return db && copy !== undefined ? copy : real;
+  return db && copy?.db === db ? copy.data : real;
 };

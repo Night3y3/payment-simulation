@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@repo/db": "*",
+    "@repo/practice": "*",
     "@repo/trace": "*",
     "@repo/ui": "*",
     "bcrypt": "^6.0.0",

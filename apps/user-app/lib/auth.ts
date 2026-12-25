@@ -3,6 +3,7 @@ import { createAuthOptions } from "@repo/auth/options";
 import { db } from "@repo/db/client";
 import { users } from "@repo/db/schema";
 import { traced } from "@repo/trace";
+import { selectUser } from "@repo/wallet/reads";
 import { eq } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -24,10 +25,7 @@ export const getUser = cache(
   traced("getUser", "Loads the user this session belongs to", async () => {
     const session = await getServerSession(authOptions);
     if (!session?.user) return null;
-    const [user] = await db
-      .select({ id: users.id, name: users.name, number: users.number })
-      .from(users)
-      .where(eq(users.id, Number(session.user.id)));
+    const [user] = await selectUser(db, Number(session.user.id));
     return user;
   }),
 );

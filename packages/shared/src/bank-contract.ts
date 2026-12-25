@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { MAX_AMOUNT } from "./money";
 
-export const BANK_NAME = "Passbook Bank";
-
 export const amountSchema = z.number().int().positive().max(MAX_AMOUNT);
 
 export const accountNumberSchema = z
