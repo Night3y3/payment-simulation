@@ -31,6 +31,14 @@ describe("describeParams", () => {
     expect(names(`select '$2' where "a" = $1`, 1)).toEqual(["a"]);
   });
 
+  it("hides the session that can read the recordings", () => {
+    const [param] = describeParams(
+      'insert into "bank"."WebhookDelivery" ("traceSession") values ($1)',
+      ["5f0c9f0e"],
+    );
+    expect(param?.value).toBe(HIDDEN_VALUE);
+  });
+
   it("hides passwords by name and hashes by shape", () => {
     const params = describeParams(
       'insert into "User" ("password", "name") values ($1, $2)',

@@ -23,11 +23,10 @@ export interface TraceList {
   traces: ListedTrace[];
 }
 
-const dropRepeatedPage = async (
-  tx: Transaction,
-  { session, app, kind, root }: NewTrace,
-) => {
-  if (kind !== "page") return;
+/** Keeps the id, so a page that refreshes itself stays open in the panel */
+const replaceRepeatedPage = async (tx: Transaction, trace: NewTrace) => {
+  const { session, app, kind, root } = trace;
+  if (kind !== "page") return false;
   const [latest] = await tx
     .select()
     .from(traces)
@@ -38,7 +37,9 @@ const dropRepeatedPage = async (
     latest?.kind === "page" &&
     latest.app === app &&
     latest.root.name === root.name;
-  if (isRepeat) await tx.delete(traces).where(eq(traces.id, latest.id));
+  if (!isRepeat) return false;
+  await tx.update(traces).set(trace).where(eq(traces.id, latest.id));
+  return true;
 };
 
 const dropOldest = async (tx: Transaction, session: string) => {
@@ -58,7 +59,7 @@ const dropOldest = async (tx: Transaction, session: string) => {
 export const saveTrace = (trace: NewTrace) =>
   db.transaction(async (tx) => {
     // Pages that refresh themselves would push everything else out
-    await dropRepeatedPage(tx, trace);
+    if (await replaceRepeatedPage(tx, trace)) return;
     await tx.insert(traces).values(trace);
     await dropOldest(tx, trace.session);
   });
@@ -68,12 +69,16 @@ export const listTraces = async (
   session: string,
   version: unknown,
 ): Promise<TraceList | null> => {
-  const ids = await db
-    .select({ id: traces.id })
+  const saved = await db
+    .select({ id: traces.id, startedAt: traces.startedAt })
     .from(traces)
     .where(eq(traces.session, session))
     .orderBy(desc(traces.id));
-  const current = ids.map(({ id }) => id).join();
+  // Only the newest one can change without getting a new id
+  const current = [
+    saved[0]?.startedAt.getTime(),
+    ...saved.map(({ id }) => id),
+  ].join();
   if (current === version) return null;
   return {
     version: current,

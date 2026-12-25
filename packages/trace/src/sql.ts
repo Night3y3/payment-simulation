@@ -2,7 +2,7 @@ import type { ParamValue, QueryParam } from "./types";
 
 const TOKEN =
   /"(?:[^"]|"")*"|'(?:[^']|'')*'|\$\d+|[a-z_]\w*|\d+(?:\.\d+)?|\s+|[^\s]/gi;
-const SECRET_NAME = /password/i;
+const SECRET_NAME = /password|session/i;
 const BCRYPT_HASH = /^\$2[aby]\$/;
 const OPERATORS = new Set(["=", "<", ">", "!", "+", "-", "*", "/", "(", ","]);
 const LIST_WORDS = new Set(["in", "like", "ilike", "any"]);
