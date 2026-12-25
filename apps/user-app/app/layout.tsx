@@ -1,5 +1,6 @@
 import "@fontsource-variable/anek-latin";
 import "@repo/ui/styles.css";
+import { THEME_SCRIPT } from "@repo/ui/theme-script";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppInspector } from "../components/AppInspector";
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-app="wallet">
+    <html lang="en" data-app="wallet" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         {children}
         <AppInspector />

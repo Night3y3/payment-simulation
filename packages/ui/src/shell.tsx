@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 interface ShellProps {
   brand: string;
@@ -10,7 +11,7 @@ interface ShellProps {
 export const Shell = ({ brand, nav, account, children }: ShellProps) => (
   <div className="flex min-h-screen flex-col">
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-1 px-4 sm:gap-x-8 sm:px-6">
         <p className="py-4 text-lg font-bold text-accent">{brand}</p>
         {nav && (
           <nav
@@ -20,7 +21,10 @@ export const Shell = ({ brand, nav, account, children }: ShellProps) => (
             {nav}
           </nav>
         )}
-        {account && <div className="ml-auto py-3">{account}</div>}
+        <div className="ml-auto flex items-center py-3 sm:gap-2">
+          <ThemeToggle />
+          {account}
+        </div>
       </div>
     </header>
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">

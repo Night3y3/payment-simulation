@@ -46,6 +46,9 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.6" },
   ".cm-content": { minHeight: "7.5rem", padding: "0.75rem 0" },
   ".cm-line": { padding: "0 0.875rem" },
+  ".cm-cursor": { borderLeftColor: "rgb(var(--ink))" },
+  "& .cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
+    { background: "rgb(var(--accent) / 0.25)" },
   ".cm-tooltip": {
     border: "1px solid rgb(var(--line))",
     borderRadius: "0.25rem",

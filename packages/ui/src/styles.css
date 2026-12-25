@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --paper: 243 242 248;
   --surface: 255 255 255;
   --ink: 30 27 46;
@@ -30,6 +31,39 @@
   --line: 197 216 213;
   --accent: 11 93 87;
   --accent-soft: 214 234 231;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: 20 18 30;
+  --surface: 30 27 44;
+  --ink: 236 233 245;
+  --muted: 170 164 192;
+  --line: 62 57 84;
+  --accent: 184 166 246;
+  --accent-soft: 54 46 86;
+  --positive: 112 206 156;
+  --negative: 250 140 148;
+}
+
+:root[data-theme="dark"][data-app="bank"] {
+  --paper: 15 27 25;
+  --surface: 23 38 36;
+  --ink: 228 238 230;
+  --muted: 154 176 170;
+  --line: 51 73 69;
+  --accent: 146 182 238;
+  --accent-soft: 35 56 80;
+}
+
+:root[data-theme="dark"][data-app="merchant"] {
+  --paper: 13 26 27;
+  --surface: 20 38 39;
+  --ink: 226 241 239;
+  --muted: 150 180 177;
+  --line: 46 73 72;
+  --accent: 98 206 193;
+  --accent-soft: 26 65 63;
 }
 
 @layer base {
