@@ -1,6 +1,7 @@
 import { formatPaise } from "@repo/shared/money";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
+import { useRealAction } from "@repo/ui/use-real-action";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, post } from "../api";
@@ -23,6 +24,9 @@ export const PaymentPage = () => {
   const { data: payment, error: loadError } = useResource<Payment>(
     `/payments/${id}`,
   );
+  const sendDecision = useRealAction((decision: Decision) =>
+    post<{ returnUrl: string }>(`/payments/${id}/${decision}`),
+  );
   const [decisionError, setDecisionError] = useState<string>();
   const [pending, setPending] = useState(false);
 
@@ -41,14 +45,16 @@ export const PaymentPage = () => {
     setPending(true);
     setDecisionError(undefined);
     try {
-      const { returnUrl } = await post<{ returnUrl: string }>(
-        `/payments/${payment.id}/${decision}`,
-      );
-      window.location.assign(returnUrl);
+      const result = await sendDecision(decision);
+      if ("returnUrl" in result) {
+        window.location.assign(result.returnUrl);
+        return;
+      }
+      setDecisionError(result.error);
     } catch (failure) {
       setDecisionError(errorMessage(failure));
-      setPending(false);
     }
+    setPending(false);
   };
 
   if (payment.status !== "Pending") {

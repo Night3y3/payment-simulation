@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsPractising } from "@repo/practice/practice";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -8,8 +9,10 @@ const MAX_DELAY_MS = 30_000;
 
 export const RefreshWhilePending = () => {
   const router = useRouter();
+  const isPractising = useIsPractising();
 
   useEffect(() => {
+    if (isPractising) return;
     let delay = FIRST_DELAY_MS;
     let timer: number;
     const schedule = () => {
@@ -21,7 +24,7 @@ export const RefreshWhilePending = () => {
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [router]);
+  }, [router, isPractising]);
 
   return null;
 };

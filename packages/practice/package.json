@@ -1,0 +1,39 @@
+{
+  "name": "@repo/practice",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./connect": "./src/connect.ts",
+    "./database": "./src/database.ts",
+    "./missions": "./src/missions/index.ts",
+    "./practice": "./src/practice.ts",
+    "./server/snapshot": "./src/server/snapshot.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "bun --bun vitest run",
+    "generate": "bun scripts/generate-schema.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@repo/db": "*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/shared": "*",
+    "@repo/typescript-config": "*",
+    "@repo/wallet": "*",
+    "@types/node": "^22.5.1",
+    "@types/react": "^19.3.4",
+    "eslint": "^9.8.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

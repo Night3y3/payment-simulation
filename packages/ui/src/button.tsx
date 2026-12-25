@@ -12,7 +12,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 export const buttonClass = (variant: Variant = "primary") =>
-  `inline-flex min-h-11 items-center justify-center rounded px-5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]}`;
+  `inline-flex min-h-11 items-center justify-center rounded px-5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${VARIANTS[variant]}`;
 
 export const Button = ({
   variant,

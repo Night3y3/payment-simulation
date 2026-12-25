@@ -1,26 +1,43 @@
+import type { Account } from "@repo/db/bank-reads";
+import { requireRow } from "@repo/db/require-row";
+import { usePracticeData } from "@repo/practice/practice";
 import { formatPaise } from "@repo/shared/money";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, post } from "../api";
-import { Statement, type StatementEntry } from "../components/Statement";
+import { Statement } from "../components/Statement";
 import { useResource } from "../use-resource";
 
-interface Account {
-  accountNumber: string;
-  balance: number;
-  customer: { fullName: string };
-  entries: StatementEntry[];
+type Entry = Account["entries"][number];
+
+interface AccountResponse extends Omit<Account, "entries"> {
+  entries: (Omit<Entry, "createdAt"> & { createdAt: string })[];
 }
 
+const parseAccount = ({ entries, ...account }: AccountResponse): Account => ({
+  ...account,
+  entries: entries.map((entry) => ({
+    ...entry,
+    createdAt: new Date(entry.createdAt),
+  })),
+});
+
 export const AccountPage = () => {
-  const { data: account, error } = useResource<Account>("/account");
-  const [signOutError, setSignOutError] = useState<string>();
-  const navigate = useNavigate();
+  const { data, error } = useResource<AccountResponse>("/account");
 
   if (error) return <Notice tone="negative">{error}</Notice>;
-  if (!account) return null;
+  return data ? <AccountView real={parseAccount(data)} /> : null;
+};
+
+const AccountView = ({ real }: { real: Account }) => {
+  const account = usePracticeData(real, async (db) => {
+    const { readAccount } = await import("@repo/db/bank-reads");
+    return requireRow([await readAccount(db, real.customer.id)]);
+  });
+  const [signOutError, setSignOutError] = useState<string>();
+  const navigate = useNavigate();
 
   const signOut = async () => {
     try {

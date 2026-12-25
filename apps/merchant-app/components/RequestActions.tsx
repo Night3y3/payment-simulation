@@ -2,6 +2,7 @@
 
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
+import { useRealAction } from "@repo/ui/use-real-action";
 import { useState } from "react";
 import { cancelRequest } from "../lib/actions";
 
@@ -11,6 +12,7 @@ interface RequestActionsProps {
 }
 
 export const RequestActions = ({ id, link }: RequestActionsProps) => {
+  const cancelReal = useRealAction(cancelRequest);
   const [copied, setCopied] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string>();
@@ -27,7 +29,7 @@ export const RequestActions = ({ id, link }: RequestActionsProps) => {
   const cancel = async () => {
     setCancelling(true);
     try {
-      const result = await cancelRequest(id);
+      const result = await cancelReal(id);
       setError("error" in result ? result.error : undefined);
     } catch {
       setError("Something went wrong. Try again.");

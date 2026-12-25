@@ -41,8 +41,17 @@ Press **Inspect** in any of the three apps. It stays open as you move between th
 - **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
 - **SQL** lists the queries each tap ran, in order. Switch between the skeleton with its placeholders and the actual query with the values filled in.
 - **Flow** shows the functions each tap called, what each one is for and how long it took. It follows a deposit from the wallet to the bank, the webhook handler and back.
+- **Practice** lets you run your own SQL on a private copy of your data.
 
 Opening it also starts recording what your taps run: every SQL query with its values, for the last 100 taps, page loads and background steps. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
+
+## Practise SQL
+
+Open **Practice** in the inspector, sign in and press **Fetch real data**. You get an SQL editor over your own rows, and the page beside it shows what your SQL changed. **Tables** describes every table, missions give you something to solve, and **Try it** on any recorded query opens it in the editor.
+
+Your SQL never touches the real database. A refresh wipes your changes, and **Fetch real data** starts again from the current rows. While you practise, buttons that would change real data are blocked.
+
+The copy is a real Postgres, [PGlite](https://pglite.dev), in a web worker. The pages read it with the same Drizzle queries they run on the server. The code is in `packages/practice`.
 
 ## How it fits together
 
@@ -72,6 +81,7 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/auth`        | Sign in for both Next.js apps                             |
 | `packages/db`          | Drizzle schema, migrations, seed                          |
 | `packages/inspector`   | The Inspect panel, and storage for its recordings         |
+| `packages/practice`    | The in-browser Postgres and the rows copied into it       |
 | `packages/trace`       | Follows a request through functions and SQL               |
 | `packages/ui`          | Shared components and themes                              |
 | `e2e`                  | Browser tests across all running apps                     |

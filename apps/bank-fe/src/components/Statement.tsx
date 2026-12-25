@@ -1,23 +1,11 @@
+import type { Account } from "@repo/db/bank-reads";
+import { formatDate } from "@repo/shared/date";
 import { formatPaise } from "@repo/shared/money";
-
-export interface StatementEntry {
-  id: number;
-  amount: number;
-  balanceAfter: number;
-  description: string;
-  createdAt: string;
-}
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-});
 
 const amountCell = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
 
 interface StatementProps {
-  entries: StatementEntry[];
+  entries: Account["entries"];
 }
 
 const StatementList = ({ entries }: StatementProps) => (
@@ -26,9 +14,7 @@ const StatementList = ({ entries }: StatementProps) => (
       <li key={id} className="flex justify-between gap-4 px-3 py-2.5">
         <div>
           <p className="font-medium">{description}</p>
-          <p className="text-sm text-muted">
-            {dateFormat.format(new Date(createdAt))}
-          </p>
+          <p className="text-sm text-muted">{formatDate(createdAt)}</p>
         </div>
         <div className="whitespace-nowrap text-right tabular-nums">
           <p
@@ -62,7 +48,7 @@ const StatementTable = ({ entries }: StatementProps) => (
         {entries.map(({ id, amount, balanceAfter, description, createdAt }) => (
           <tr key={id}>
             <td className="whitespace-nowrap px-3 py-2.5">
-              {dateFormat.format(new Date(createdAt))}
+              {formatDate(createdAt)}
             </td>
             <td className="px-3 py-2.5">{description}</td>
             <td className={`${amountCell} text-negative`}>

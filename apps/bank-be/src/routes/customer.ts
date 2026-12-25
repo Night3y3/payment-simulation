@@ -1,3 +1,4 @@
+import { getSnapshot } from "@repo/practice/server/snapshot";
 import { Router } from "express";
 import { requireCustomer } from "../auth";
 import { wakeScheduler } from "../scheduler";
@@ -12,6 +13,11 @@ import {
 export const customerRouter = Router();
 
 customerRouter.use(requireCustomer);
+
+customerRouter.get("/practice", async (_req, res) => {
+  const { customerId } = res.locals;
+  res.json(await getSnapshot({ app: "bank", customerId }));
+});
 
 customerRouter.get("/account", async (_req, res) => {
   res.json(await getAccount(res.locals.customerId));
