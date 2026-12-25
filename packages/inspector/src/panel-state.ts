@@ -24,12 +24,16 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+/** The page makes room for the panel while it is marked */
+export const markPanel = (isOpen: boolean) =>
+  document.documentElement.toggleAttribute("data-inspector", isOpen);
+
 // Cookies ignore the port, so the panel stays open from the wallet to the bank and back
 export const setOpenTab = (tab: Tab | undefined) => {
   document.cookie = tab
     ? `${PANEL_COOKIE}=${tab}; path=/; samesite=lax`
     : `${PANEL_COOKIE}=; path=/; samesite=lax; max-age=0`;
-  document.documentElement.toggleAttribute("data-inspector", Boolean(tab));
+  markPanel(Boolean(tab));
   for (const listener of listeners) listener();
 };
 

@@ -6,7 +6,13 @@ import { type KeyboardEvent, lazy, Suspense, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
-import { setOpenTab, type Tab, tabId, useOpenTab } from "./panel-state";
+import {
+  markPanel,
+  setOpenTab,
+  type Tab,
+  tabId,
+  useOpenTab,
+} from "./panel-state";
 import { SqlTab } from "./sql-tab";
 import { useRecordings } from "./use-recordings";
 
@@ -44,6 +50,11 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   useEffect(() => {
     if (isOpen) void importPracticeTab();
   }, [isOpen]);
+
+  // Another tab may have opened or closed the panel
+  useEffect(() => {
+    if (isHydrated) markPanel(isOpen);
+  }, [isHydrated, isOpen]);
 
   const open = () => {
     setOpenTab(isPractising ? "practice" : "guide");

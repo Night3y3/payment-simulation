@@ -10,8 +10,8 @@ import { type InputHTMLAttributes, useEffect } from "react";
 import { TOO_MANY_ATTEMPTS } from "./errors";
 
 export interface SignInParams {
-  callbackUrl?: string;
-  created?: string;
+  callbackUrl?: string | string[];
+  created?: string | string[];
 }
 
 interface SignInFormProps {
@@ -40,7 +40,7 @@ export const SignInForm = ({
           redirect: false,
         });
         if (result?.ok) {
-          return { redirectTo: localPath(callbackUrl) };
+          return { redirectTo: localPath([callbackUrl].flat()[0]) };
         }
         return {
           error:

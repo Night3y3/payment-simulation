@@ -12,6 +12,12 @@ export const urls = {
 const randomPhone = () => `9${randomInt(1e9).toString().padStart(9, "0")}`;
 const randomEmail = () => `${randomUUID()}@paysim.test`;
 
+export const signInToWallet = async (page: Page, number: string) => {
+  await page.getByLabel("Phone number").fill(number);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
 export const createWallet = async (page: Page, name: string) => {
   const number = randomPhone();
   await page.goto(`${urls.wallet}/signup`);
@@ -20,9 +26,7 @@ export const createWallet = async (page: Page, name: string) => {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create wallet" }).click();
   await expect(page.getByText("Account created")).toBeVisible();
-  await page.getByLabel("Phone number").fill(number);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signInToWallet(page, number);
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return { number };
 };
