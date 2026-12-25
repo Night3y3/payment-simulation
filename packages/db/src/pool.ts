@@ -24,9 +24,18 @@ const releaseWhenBeginFails = (client: PoolClient) => {
   };
 };
 
+// Without a listener, a database restart would end the process
+const reportLostConnection = (error: Error) =>
+  console.error(`Database connection lost: ${error.message}`);
+
 export const createPool = (connectionString: string) => {
   // Timestamps are stored without a time zone and read as UTC, so defaults must be UTC too
   const pool = new Pool({ connectionString, options: "-c TimeZone=UTC" });
-  pool.on("connect", releaseWhenBeginFails);
+  pool.on("connect", (client) => {
+    client.on("error", reportLostConnection);
+    releaseWhenBeginFails(client);
+  });
+  // The pool repeats what an idle client already reported
+  pool.on("error", () => undefined);
   return pool;
 };

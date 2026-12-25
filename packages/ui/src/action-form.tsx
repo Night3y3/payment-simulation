@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "./button";
 import { Notice } from "./notice";
+import { useIsHydrated } from "./use-is-hydrated";
 
 export type FormValues = Record<string, FormDataEntryValue>;
 
@@ -25,6 +26,8 @@ export const ActionForm = ({
 }: ActionFormProps) => {
   const [result, setResult] = useState<ActionResult>({});
   const [pending, setPending] = useState(false);
+  // Before hydration the browser would submit by itself and put the values in the URL
+  const isHydrated = useIsHydrated();
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,7 +53,11 @@ export const ActionForm = ({
       {children}
       {result.error && <Notice tone="negative">{result.error}</Notice>}
       {result.success && <Notice tone="positive">{result.success}</Notice>}
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button
+        type="submit"
+        disabled={!isHydrated || pending}
+        className="w-full"
+      >
         {submitLabel}
       </Button>
     </form>

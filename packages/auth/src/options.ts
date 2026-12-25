@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import type { DefaultSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { createAttemptLimiter } from "./attempt-limiter";
@@ -53,7 +54,13 @@ export const createAuthOptions = ({
         if (!credentials?.identifier || !credentials.password) return null;
         const key = credentials.identifier.trim().toLowerCase();
         if (!signInLimiter.tryAcquire(key)) throw new Error(TOO_MANY_ATTEMPTS);
-        const account = await findAccount(credentials.identifier);
+        const account = await findAccount(credentials.identifier).catch(
+          (error: unknown) => {
+            console.error(withoutValues(error));
+            // The message ends up in the URL that NextAuth sends back
+            throw new Error("Unavailable");
+          },
+        );
         const matches = await verifyPassword(
           credentials.password,
           account?.password,

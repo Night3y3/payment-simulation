@@ -11,7 +11,12 @@ interface Context {
   parent: CallSpan;
 }
 
-const context = new AsyncLocalStorage<Context>();
+const globalForTrace = globalThis as typeof globalThis & {
+  trace?: AsyncLocalStorage<Context>;
+};
+
+// The dev server loads this module more than once, and the copies have to share a trace
+const context = (globalForTrace.trace ??= new AsyncLocalStorage<Context>());
 
 const toTenths = (ms: number) => Math.round(ms * 10) / 10;
 

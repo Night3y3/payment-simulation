@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsHydrated } from "@repo/ui/use-is-hydrated";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
@@ -23,6 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 export const Inspector = ({ guides, pathname }: InspectorProps) => {
+  const isHydrated = useIsHydrated();
   const openTab = useOpenTab();
   const launcher = useRef<HTMLButtonElement>(null);
   const selectedTab = useRef<HTMLButtonElement>(null);
@@ -54,6 +56,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
     requestAnimationFrame(() => selectedTab.current?.focus());
   };
 
+  if (!isHydrated) return null;
   if (!isOpen) {
     return (
       <button

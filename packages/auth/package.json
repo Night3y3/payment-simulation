@@ -15,6 +15,7 @@
     "test": "bun --bun vitest run"
   },
   "dependencies": {
+    "@repo/db": "*",
     "@repo/trace": "*",
     "@repo/ui": "*",
     "bcrypt": "^6.0.0",
