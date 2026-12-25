@@ -2,7 +2,7 @@ import { db, type Transaction } from "@repo/db/client";
 import { type Trace, traces } from "@repo/db/schema";
 import { and, desc, eq, lt, lte } from "drizzle-orm";
 
-const TRACES_KEPT = 50;
+const TRACES_KEPT = 100;
 const MAX_AGE_MS = 24 * 60 * 60_000;
 
 type NewTrace = Omit<Trace, "id">;
@@ -11,6 +11,7 @@ type ListedTrace = Omit<Trace, "session">;
 
 const listedColumns = {
   id: traces.id,
+  parent: traces.parent,
   app: traces.app,
   kind: traces.kind,
   startedAt: traces.startedAt,

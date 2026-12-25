@@ -1,3 +1,4 @@
+import { traced } from "@repo/trace";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 
@@ -11,8 +12,15 @@ export const newPasswordSchema = z
   .min(8, "Use at least 8 characters for your password")
   .max(72, "Use at most 72 characters for your password");
 
-export const hashPassword = (password: string) =>
-  bcrypt.hash(password, HASH_ROUNDS);
+export const hashPassword = traced(
+  "hashPassword",
+  "Turns the password into a hash that cannot be reversed",
+  (password: string) => bcrypt.hash(password, HASH_ROUNDS),
+);
 
-export const verifyPassword = (password: string, hash?: string) =>
-  bcrypt.compare(password, hash || placeholderHash);
+export const verifyPassword = traced(
+  "verifyPassword",
+  "Compares the password with the stored hash",
+  (password: string, hash?: string) =>
+    bcrypt.compare(password, hash || placeholderHash),
+);

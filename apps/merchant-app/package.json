@@ -15,6 +15,7 @@
     "@repo/db": "*",
     "@repo/inspector": "*",
     "@repo/shared": "*",
+    "@repo/trace": "*",
     "@repo/ui": "*",
     "@repo/wallet": "*",
     "drizzle-orm": "^0.45.4",

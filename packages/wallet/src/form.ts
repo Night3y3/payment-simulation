@@ -6,6 +6,7 @@ import {
   type CreatePayout,
 } from "@repo/shared/bank-contract";
 import { formatPaise, parseRupees } from "@repo/shared/money";
+import { traced } from "@repo/trace";
 import { z, ZodError } from "zod";
 import { WalletError } from "./errors";
 import { submitWithdrawal } from "./withdrawals";
@@ -41,27 +42,28 @@ export const reportErrors = async <T>(
   }
 };
 
-export const sendToBank = async (
-  bank: BankClient,
-  withdrawal: CreatePayout,
-) => {
-  const amount = formatPaise(withdrawal.amount);
-  // The reconciler resubmits withdrawals that did not reach the bank
-  const result = await submitWithdrawal(bank, withdrawal).catch(
-    (error: unknown) => {
-      console.error(withoutValues(error));
-      return "unreachable" as const;
-    },
-  );
-  if (result === "rejected") {
-    return {
-      error: `${BANK_NAME} rejected this withdrawal. Your money is back in your balance.`,
-    };
-  }
-  if (result === "unreachable") {
-    return {
-      success: `${BANK_NAME} is not responding. ${amount} is on hold and will be sent automatically, so there is no need to try again.`,
-    };
-  }
-  return { success: `${amount} is on its way to your bank account` };
-};
+export const sendToBank = traced(
+  "sendToBank",
+  "Sends a withdrawal to the bank and explains the result",
+  async (bank: BankClient, withdrawal: CreatePayout) => {
+    const amount = formatPaise(withdrawal.amount);
+    // The reconciler resubmits withdrawals that did not reach the bank
+    const result = await submitWithdrawal(bank, withdrawal).catch(
+      (error: unknown) => {
+        console.error(withoutValues(error));
+        return "unreachable" as const;
+      },
+    );
+    if (result === "rejected") {
+      return {
+        error: `${BANK_NAME} rejected this withdrawal. Your money is back in your balance.`,
+      };
+    }
+    if (result === "unreachable") {
+      return {
+        success: `${BANK_NAME} is not responding. ${amount} is on hold and will be sent automatically, so there is no need to try again.`,
+      };
+    }
+    return { success: `${amount} is on its way to your bank account` };
+  },
+);

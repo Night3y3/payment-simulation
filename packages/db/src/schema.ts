@@ -402,6 +402,7 @@ export const webhookDeliveries = bank.table(
     nextAttemptAt: instant().notNull(),
     lastError: text(),
     createdAt: createdNow(),
+    traceSession: uuid(),
   },
   (table) => [
     index("WebhookDelivery_status_nextAttemptAt_idx").on(
@@ -427,6 +428,7 @@ export const traces = inspect.table(
   {
     id: serial().primaryKey(),
     session: uuid().notNull(),
+    parent: uuid(),
     app: text().notNull(),
     kind: text().$type<TraceKind>().notNull(),
     startedAt: instant().notNull(),

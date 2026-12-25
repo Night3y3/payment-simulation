@@ -22,6 +22,7 @@ const root = (name: string): CallSpan => ({
 const save = (session: string, name: string, kind: "action" | "page") =>
   saveTrace({
     session,
+    parent: null,
     app: "wallet",
     kind,
     startedAt: new Date(),
@@ -64,6 +65,7 @@ it("keeps the previous copy of a page when saving the next one fails", async () 
   await save(session, "Transfers", "page");
   const invalid = saveTrace({
     session,
+    parent: null,
     app: "wallet",
     kind: "page",
     startedAt: new Date(8.64e15),
@@ -73,14 +75,14 @@ it("keeps the previous copy of a page when saving the next one fails", async () 
   expect(await namesOf(session)).toEqual(["Transfers"]);
 });
 
-it("keeps the newest 50", async () => {
+it("keeps the newest 100", async () => {
   const session = randomUUID();
-  for (let index = 1; index <= 53; index++) {
+  for (let index = 1; index <= 103; index++) {
     await save(session, `Tap ${index}`, "action");
   }
   const names = await namesOf(session);
-  expect(names).toHaveLength(50);
-  expect(names?.[0]).toBe("Tap 53");
+  expect(names).toHaveLength(100);
+  expect(names?.[0]).toBe("Tap 103");
 });
 
 it("answers with nothing when the version has not changed", async () => {
@@ -133,7 +135,9 @@ it("credits each query to its own trace when many run at once", async () => {
               await tx.select().from(users).where(eq(users.id, id));
               await db.select().from(users).where(eq(users.id, id));
             });
-          void startTrace("tap", run, (span) => resolve([id, span]));
+          void startTrace(randomUUID(), "tap", run, (span) =>
+            resolve([id, span]),
+          );
         }),
     ),
   );

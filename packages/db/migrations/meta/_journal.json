@@ -15,6 +15,13 @@
       "when": 1798148090537,
       "tag": "0001_inspector_traces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798148766057,
+      "tag": "0002_trace_links",
+      "breakpoints": true
     }
   ]
 }
