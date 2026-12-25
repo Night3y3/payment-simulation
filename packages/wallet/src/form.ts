@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import type { BankClient } from "@repo/shared/bank-client";
 import {
   accountNumberSchema,
@@ -36,7 +37,7 @@ export const reportErrors = async <T>(
     if (error instanceof ZodError) {
       return { error: error.issues[0]?.message ?? "Check the form" };
     }
-    throw error;
+    throw withoutValues(error);
   }
 };
 
@@ -48,7 +49,7 @@ export const sendToBank = async (
   // The reconciler resubmits withdrawals that did not reach the bank
   const result = await submitWithdrawal(bank, withdrawal).catch(
     (error: unknown) => {
-      console.error(error);
+      console.error(withoutValues(error));
       return "unreachable" as const;
     },
   );

@@ -8,7 +8,6 @@ import { config } from "../config";
 const BATCH_SIZE = 20;
 const MAX_ATTEMPTS = 10;
 const REQUEST_TIMEOUT_MS = 10_000;
-const LEASE_MS = 30_000;
 const BASE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 15 * 60_000;
 
@@ -91,7 +90,8 @@ const claimDueDeliveries = () => {
     .update(webhookDeliveries)
     .set({
       attempts: sql`${webhookDeliveries.attempts} + 1`,
-      nextAttemptAt: fromNow(LEASE_MS),
+      // Counted from when the query runs, not from when it started waiting for a connection
+      nextAttemptAt: sql`now() + interval '30 seconds'`,
     })
     .where(inArray(webhookDeliveries.id, due))
     .returning({

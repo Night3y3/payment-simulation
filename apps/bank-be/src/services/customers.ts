@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
-import { db, isUniqueViolation, requireRow } from "@repo/db/client";
+import { db, requireRow } from "@repo/db/client";
+import { isUniqueViolation } from "@repo/db/errors";
 import {
   bankAccounts,
   bankCustomers,

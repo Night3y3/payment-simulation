@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import { deliverDueEvents, nextDeliveryAt } from "./services/outbox";
 import { expirePayments, nextPaymentExpiry } from "./services/payments";
 
@@ -20,7 +21,7 @@ const runDueWork = async () => {
 const tick = async () => {
   wakeRequested = false;
   const sleepMs = await runDueWork().catch((error) => {
-    console.error(error);
+    console.error(withoutValues(error));
     return MAX_SLEEP_MS;
   });
   running = undefined;
