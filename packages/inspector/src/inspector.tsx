@@ -2,15 +2,18 @@
 
 import { useIsPractising } from "@repo/practice/practice";
 import { useIsHydrated } from "@repo/ui/use-is-hydrated";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, lazy, Suspense, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
-import { PracticeTab } from "./practice-tab";
 import { setOpenTab, type Tab, useOpenTab } from "./panel-state";
 import { SqlTab } from "./sql-tab";
 import "./styles.css";
 import { useRecordings } from "./use-recordings";
+
+const PracticeTab = lazy(async () => ({
+  default: (await import("./practice-tab")).PracticeTab,
+}));
 
 interface InspectorProps {
   guides: PageGuide[];
@@ -130,7 +133,11 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         )}
         {openTab === "sql" && <SqlTab {...recordings} onClear={clear} />}
         {openTab === "flow" && <FlowTab {...recordings} onClear={clear} />}
-        {openTab === "practice" && <PracticeTab />}
+        {openTab === "practice" && (
+          <Suspense>
+            <PracticeTab />
+          </Suspense>
+        )}
       </div>
     </aside>
   );
