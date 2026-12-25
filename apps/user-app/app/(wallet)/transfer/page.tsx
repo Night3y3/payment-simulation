@@ -12,10 +12,11 @@ import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
 import { WithdrawForm } from "@repo/ui/withdraw-form";
 import { addMoney, withdraw } from "../../../lib/actions";
 import { requireUser } from "../../../lib/auth";
+import { recordPage } from "../../../lib/recorder";
 
 export const metadata: Metadata = { title: "Bank transfers" };
 
-export default async function TransferPage() {
+export default recordPage("Bank transfers", async function TransferPage() {
   const user = await requireUser("/transfer");
   const [balance, deposits, withdrawals] = await Promise.all([
     getBalance(user.id),
@@ -62,4 +63,4 @@ export default async function TransferPage() {
       </div>
     </>
   );
-}
+});

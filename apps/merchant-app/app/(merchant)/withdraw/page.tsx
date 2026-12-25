@@ -6,10 +6,11 @@ import { getMerchantWithdrawals } from "@repo/wallet";
 import type { Metadata } from "next";
 import { withdraw } from "../../../lib/actions";
 import { requireMerchant } from "../../../lib/auth";
+import { recordPage } from "../../../lib/recorder";
 
 export const metadata: Metadata = { title: "Withdraw" };
 
-export default async function WithdrawPage() {
+export default recordPage("Withdraw", async function WithdrawPage() {
   const merchant = await requireMerchant();
   const withdrawals = await getMerchantWithdrawals(merchant.id);
 
@@ -28,4 +29,4 @@ export default async function WithdrawPage() {
       </div>
     </>
   );
-}
+});

@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     "./guide": "./src/guide.ts",
-    "./inspector": "./src/inspector.tsx"
+    "./inspector": "./src/inspector.tsx",
+    "./server/express": "./src/server/express.ts",
+    "./server/next": "./src/server/next.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -15,6 +17,8 @@
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.5.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
     "eslint": "^9.8.0",
@@ -22,7 +26,22 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
+    "express": "^5.1.0",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@repo/db": "*",
+    "@repo/trace": "*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
   }
 }

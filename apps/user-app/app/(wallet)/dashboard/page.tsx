@@ -6,12 +6,13 @@ import Link from "next/link";
 import { EntryList } from "../../../components/EntryList";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
 import { requireUser } from "../../../lib/auth";
+import { recordPage } from "../../../lib/recorder";
 
 export const metadata: Metadata = { title: "Overview" };
 
 const RECENT_ENTRIES = 6;
 
-export default async function DashboardPage() {
+export default recordPage("Overview", async function DashboardPage() {
   const user = await requireUser();
   const [balance, { entries }] = await Promise.all([
     getBalance(user.id),
@@ -35,4 +36,4 @@ export default async function DashboardPage() {
       <EntryList entries={entries} />
     </>
   );
-}
+});

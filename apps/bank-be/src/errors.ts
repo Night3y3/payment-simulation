@@ -19,16 +19,17 @@ const isClientError = (error: unknown): error is { status: number } =>
   error.status >= 400 &&
   error.status < 500;
 
+const describe = (error: unknown): [status: number, message?: string] => {
+  if (error instanceof HttpError) return [error.status, error.message];
+  if (error instanceof ZodError) return [400, error.issues[0]?.message];
+  if (isClientError(error)) return [error.status, "Invalid request"];
+  console.error(withoutValues(error));
+  return [500, "Something went wrong. Try again."];
+};
+
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
-  if (error instanceof HttpError) {
-    res.status(error.status).json({ message: error.message });
-  } else if (error instanceof ZodError) {
-    res.status(400).json({ message: error.issues[0]?.message });
-  } else if (isClientError(error)) {
-    res.status(error.status).json({ message: "Invalid request" });
-  } else {
-    console.error(withoutValues(error));
-    res.status(500).json({ message: "Something went wrong. Try again." });
-  }
+  const [status, message] = describe(error);
+  res.locals.errorMessage = message;
+  res.status(status).json({ message });
 };

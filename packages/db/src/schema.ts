@@ -1,3 +1,4 @@
+import type { CallSpan, TraceKind } from "@repo/trace/types";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -419,6 +420,25 @@ export const mailboxMessages = bank.table("MailboxMessage", {
   createdAt: createdNow(),
 });
 
+export const inspect = pgSchema("inspect");
+
+export const traces = inspect.table(
+  "Trace",
+  {
+    id: serial().primaryKey(),
+    session: uuid().notNull(),
+    app: text().notNull(),
+    kind: text().$type<TraceKind>().notNull(),
+    startedAt: instant().notNull(),
+    root: jsonb().$type<CallSpan>().notNull(),
+  },
+  (table) => [
+    index("Trace_session_id_idx").on(table.session, table.id),
+    index("Trace_startedAt_idx").on(table.startedAt),
+  ],
+);
+
+export type Trace = typeof traces.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
 export type Withdrawal = typeof offRampTransactions.$inferSelect;
 export type PaymentRequest = typeof paymentRequests.$inferSelect;
