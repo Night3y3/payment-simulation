@@ -6,6 +6,7 @@
   "exports": {
     "./styles.css": "./src/styles.css",
     "./tailwind-preset": "./tailwind-preset.cjs",
+    "./theme-script": "./src/theme-script.ts",
     "./use-is-hydrated": "./src/use-is-hydrated.ts",
     "./use-real-action": "./src/use-real-action.ts",
     "./*": "./src/*.tsx"

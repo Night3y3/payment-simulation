@@ -7,7 +7,7 @@ const EVERYWHERE: GuideKey[] = [
     does: "Moves between your overview, sending money, bank transfers and history.",
   },
   {
-    target: "header button",
+    target: "header button:last-child",
     label: "Sign out",
     does: "Ends your session in this browser. Your money and history stay as they are.",
   },
