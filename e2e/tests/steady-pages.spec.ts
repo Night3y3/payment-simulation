@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createBankAccount, createWallet, signInToBank, urls } from "./actors";
+import {
+  createBankAccount,
+  createWallet,
+  signInToBank,
+  signInToWallet,
+  urls,
+} from "./actors";
 
 const openPractice = async (page: Page, sql: string) => {
   await page.getByRole("button", { name: "Inspect" }).click();
@@ -74,11 +80,40 @@ test("signing in to the bank goes back to the page that asked for it", async ({
 
 test("signing in to the bank never leaves the bank", async ({ page }) => {
   const { email } = await createBankAccount(page);
-  for (const target of ["https://example.com/", "/\\example.com/"]) {
+  for (const target of [
+    "https://example.com/",
+    "/\\example.com/",
+    "http://[",
+  ]) {
     await page.goto(`${urls.bank}/login?from=${encodeURIComponent(target)}`);
     await signInToBank(page, email);
     await expect(page).toHaveURL(`${urls.bank}/`);
   }
+});
+
+test("a repeated return address uses the first one", async ({ page }) => {
+  const { number } = await createWallet(page, "Asha");
+  await page.context().clearCookies();
+  await page.goto(
+    `${urls.wallet}/signin?callbackUrl=%2Fp2p&callbackUrl=%2Ftransactions`,
+  );
+  await signInToWallet(page, number);
+  await expect(page).toHaveURL(`${urls.wallet}/p2p`);
+});
+
+test("closing the inspector in one tab frees its space in the other", async ({
+  page,
+}) => {
+  await createBankAccount(page);
+  await page.getByRole("button", { name: "Inspect" }).click();
+  const other = await page.context().newPage();
+  await other.goto(urls.bank);
+  await other.getByRole("button", { name: "Close" }).click();
+  await other.close();
+
+  await page.getByRole("link", { name: "Simulated inbox" }).click();
+  await expect(page.getByRole("button", { name: "Inspect" })).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("padding-right", "0px");
 });
 
 test("the sign in form shows before its code loads", async ({ page }) => {
