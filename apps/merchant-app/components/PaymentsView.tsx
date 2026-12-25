@@ -38,16 +38,20 @@ const STATUS: Record<
 };
 
 export const PaymentsView = ({ real, walletUrl }: PaymentsViewProps) => {
-  const { merchant, requests } = usePracticeData(real, async (db) => {
-    const { selectMerchant, selectPaymentRequests } =
-      await import("@repo/wallet/reads");
-    const { id } = real.merchant;
-    const [merchants, requests] = await Promise.all([
-      selectMerchant(db, id),
-      selectPaymentRequests(db, id),
-    ]);
-    return { merchant: requireRow(merchants), requests };
-  });
+  const { merchant, requests } = usePracticeData(
+    "payments",
+    real,
+    async (db) => {
+      const { selectMerchant, selectPaymentRequests } =
+        await import("@repo/wallet/reads");
+      const { id } = real.merchant;
+      const [merchants, requests] = await Promise.all([
+        selectMerchant(db, id),
+        selectPaymentRequests(db, id),
+      ]);
+      return { merchant: requireRow(merchants), requests };
+    },
+  );
   const isWaiting = requests.some(({ status }) => status === "Open");
 
   return (

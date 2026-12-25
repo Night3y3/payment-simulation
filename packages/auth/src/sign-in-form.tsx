@@ -3,30 +3,31 @@
 import { stopPractice } from "@repo/practice/practice";
 import { ActionForm } from "@repo/ui/action-form";
 import { Field } from "@repo/ui/field";
+import { localPath } from "@repo/ui/local-path";
 import { Notice } from "@repo/ui/notice";
-import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { type InputHTMLAttributes, useEffect } from "react";
 import { TOO_MANY_ATTEMPTS } from "./errors";
 
-interface SignInFormProps {
-  identifier: { label: string } & InputHTMLAttributes<HTMLInputElement>;
+export interface SignInParams {
+  callbackUrl?: string;
+  created?: string;
 }
 
-const localPath = (target: string | null) => {
-  if (!target) return "/";
-  const { origin } = window.location;
-  const url = new URL(target, origin);
-  return url.origin === origin ? `${url.pathname}${url.search}` : "/";
-};
+interface SignInFormProps {
+  identifier: { label: string } & InputHTMLAttributes<HTMLInputElement>;
+  searchParams: SignInParams;
+}
 
 const errorMessages = (label: string): Record<string, string> => ({
   CredentialsSignin: `${label} or password is incorrect`,
   [TOO_MANY_ATTEMPTS]: "Too many attempts. Wait a minute and try again.",
 });
 
-export const SignInForm = ({ identifier }: SignInFormProps) => {
-  const params = useSearchParams();
+export const SignInForm = ({
+  identifier,
+  searchParams: { callbackUrl, created },
+}: SignInFormProps) => {
   // The copy belongs to whoever was signed in before
   useEffect(stopPractice, []);
 
@@ -39,7 +40,7 @@ export const SignInForm = ({ identifier }: SignInFormProps) => {
           redirect: false,
         });
         if (result?.ok) {
-          return { redirectTo: localPath(params.get("callbackUrl")) };
+          return { redirectTo: localPath(callbackUrl) };
         }
         return {
           error:
@@ -48,7 +49,7 @@ export const SignInForm = ({ identifier }: SignInFormProps) => {
         };
       }}
     >
-      {params.has("created") && (
+      {created !== undefined && (
         <Notice tone="positive">Account created. Sign in to continue.</Notice>
       )}
       <Field name="identifier" {...identifier} />

@@ -10,7 +10,7 @@ export const SignupPage = () => {
   const navigate = useNavigate();
   const { error, pending, onSubmit } = useSubmit(async (values) => {
     await post("/auth/signup", values);
-    navigate("/inbox");
+    await navigate("/inbox");
   });
 
   return (

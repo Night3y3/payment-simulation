@@ -3,9 +3,8 @@ import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
 import { useRealAction } from "@repo/ui/use-real-action";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLoaderData, useRouteError } from "react-router-dom";
 import { errorMessage, post } from "../api";
-import { useResource } from "../use-resource";
 
 interface Payment {
   id: string;
@@ -19,27 +18,21 @@ type Decision = "approve" | "decline";
 
 const timeFormat = new Intl.DateTimeFormat("en-IN", { timeStyle: "short" });
 
+export const PaymentError = () => (
+  <div className="mx-auto max-w-md space-y-6">
+    <h1>We could not open this payment</h1>
+    <Notice tone="negative">{errorMessage(useRouteError())}</Notice>
+    <p>Go back to your wallet and start the deposit again.</p>
+  </div>
+);
+
 export const PaymentPage = () => {
-  const { id } = useParams();
-  const { data: payment, error: loadError } = useResource<Payment>(
-    `/payments/${id}`,
-  );
+  const payment = useLoaderData<Payment>();
   const sendDecision = useRealAction((decision: Decision) =>
-    post<{ returnUrl: string }>(`/payments/${id}/${decision}`),
+    post<{ returnUrl: string }>(`/payments/${payment.id}/${decision}`),
   );
   const [decisionError, setDecisionError] = useState<string>();
   const [pending, setPending] = useState(false);
-
-  if (loadError) {
-    return (
-      <div className="mx-auto max-w-md space-y-6">
-        <h1>We could not open this payment</h1>
-        <Notice tone="negative">{loadError}</Notice>
-        <p>Go back to your wallet and start the deposit again.</p>
-      </div>
-    );
-  }
-  if (!payment) return null;
 
   const decide = async (decision: Decision) => {
     setPending(true);

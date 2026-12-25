@@ -6,9 +6,11 @@
   "exports": {
     "./guide": "./src/guide.ts",
     "./inspector": "./src/inspector.tsx",
+    "./panel-script": "./src/panel-script.ts",
     "./server/background": "./src/server/background.ts",
     "./server/express": "./src/server/express.ts",
-    "./server/next": "./src/server/next.ts"
+    "./server/next": "./src/server/next.ts",
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "typecheck": "tsc",

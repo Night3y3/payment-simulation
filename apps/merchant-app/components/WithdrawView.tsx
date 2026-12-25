@@ -17,16 +17,20 @@ interface Withdrawals {
 }
 
 export const WithdrawView = ({ real }: { real: Withdrawals }) => {
-  const { merchant, withdrawals } = usePracticeData(real, async (db) => {
-    const { selectMerchant, selectMerchantWithdrawals } =
-      await import("@repo/wallet/reads");
-    const { id } = real.merchant;
-    const [merchants, withdrawals] = await Promise.all([
-      selectMerchant(db, id),
-      selectMerchantWithdrawals(db, id),
-    ]);
-    return { merchant: requireRow(merchants), withdrawals };
-  });
+  const { merchant, withdrawals } = usePracticeData(
+    "withdrawals",
+    real,
+    async (db) => {
+      const { selectMerchant, selectMerchantWithdrawals } =
+        await import("@repo/wallet/reads");
+      const { id } = real.merchant;
+      const [merchants, withdrawals] = await Promise.all([
+        selectMerchant(db, id),
+        selectMerchantWithdrawals(db, id),
+      ]);
+      return { merchant: requireRow(merchants), withdrawals };
+    },
+  );
 
   return (
     <>
