@@ -17,7 +17,8 @@ type Parts = Partial<Record<Intl.DateTimeFormatPartTypes, string>>;
 
 /**
  * Browsers and the server word dates differently ("Sept" and "Sep", "at" and a
- * comma, "pm" and "PM"), which breaks hydration. So only the numbers come from Intl
+ * comma, "pm" and "PM"), which breaks hydration. So Intl only supplies the numbers
+ * and AM or PM, which is put in capitals. Every date is the day it was in India
  */
 const createFormatter = (
   options: Intl.DateTimeFormatOptions,
@@ -26,6 +27,7 @@ const createFormatter = (
   const formatter = new Intl.DateTimeFormat("en-IN", {
     month: "numeric",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
     ...options,
   });
   return (date: Date | null) => {
@@ -49,7 +51,6 @@ export const formatDateTime = createFormatter(
     hour: "numeric",
     minute: "2-digit",
     hourCycle: "h12",
-    timeZone: "Asia/Kolkata",
   },
   (parts) =>
     `${writeDate(parts)}, ${parts.hour}:${parts.minute} ${parts.dayPeriod?.toUpperCase()}`,
