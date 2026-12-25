@@ -1,6 +1,9 @@
-import type { StatementResult } from "@repo/practice/types";
+import type { Cell, StatementResult } from "@repo/practice/types";
+import { useState } from "react";
 
 const ROWS_SHOWN = 200;
+// Longer than a uuid, so ids always show in full
+const LONGEST_CELL = 40;
 
 const CHANGES: Record<string, string> = {
   INSERT: "added",
@@ -21,6 +24,30 @@ export const summarize = ({ command, columns, rowCount }: StatementResult) => {
   if (change) return `${countRows(rowCount)} ${change}`;
   if (columns.length) return countRows(rowCount);
   return STEPS[command] ?? `${command} done`;
+};
+
+const CellBox = ({ cell }: { cell: Cell }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const text = String(cell);
+  const isLong = text.length > LONGEST_CELL;
+  return (
+    <td
+      className={`px-3 py-1.5 align-top font-mono text-[0.8125rem] ${isOpen ? "min-w-[24rem] break-all" : "whitespace-nowrap"} ${typeof cell === "number" ? "text-right" : ""}`}
+    >
+      {cell === null && <span className="text-muted">NULL</span>}
+      {cell !== null && !isLong && text}
+      {isLong && (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+          className="text-left"
+        >
+          {isOpen ? text : `${text.slice(0, LONGEST_CELL)}…`}
+        </button>
+      )}
+    </td>
+  );
 };
 
 export const ResultTable = (result: StatementResult) => {
@@ -53,17 +80,7 @@ export const ResultTable = (result: StatementResult) => {
               {rows.slice(0, ROWS_SHOWN).map((row, rowIndex) => (
                 <tr key={rowIndex}>
                   {row.map((cell, index) => (
-                    <td
-                      key={index}
-                      className={`max-w-[18rem] truncate whitespace-nowrap px-3 py-1.5 font-mono text-[0.8125rem] ${typeof cell === "number" ? "text-right" : ""}`}
-                      title={cell === null ? undefined : String(cell)}
-                    >
-                      {cell === null ? (
-                        <span className="text-muted">NULL</span>
-                      ) : (
-                        String(cell)
-                      )}
-                    </td>
+                    <CellBox key={index} cell={cell} />
                   ))}
                 </tr>
               ))}

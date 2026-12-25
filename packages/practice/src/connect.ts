@@ -62,6 +62,7 @@ export const listTables = async (query: Query): Promise<Table[]> => {
 };
 
 const RUN_TIMEOUT_MS = 10_000;
+const OPEN_TIMEOUT_MS = 60_000;
 
 export class StoppedError extends Error {}
 
@@ -84,7 +85,8 @@ export const connect = async (snapshot: Snapshot): Promise<Connection> => {
     for (const { reject } of waiting.values()) reject(error);
     waiting.clear();
   };
-  worker.onerror = ({ message }) => stop(new Error(message));
+  worker.onerror = ({ message }) =>
+    stop(new Error(message || "Your browser could not start Postgres"));
   worker.onmessage = ({ data: { id, result, error } }: MessageEvent<Reply>) => {
     const reply = waiting.get(id);
     waiting.delete(id);
@@ -102,22 +104,39 @@ export const connect = async (snapshot: Snapshot): Promise<Connection> => {
   const query = (sql: string, params: unknown[] = []) =>
     send<unknown[]>({ type: "query", sql, params });
 
-  await send({ type: "open", snapshot });
-  return {
-    db: drizzle(async (sql, params) => ({ rows: await query(sql, params) })),
-    tables: await listTables(query),
-    run: async (sql) => {
-      // Postgres cannot be interrupted here, so a query that never ends takes its worker with it
-      const timer = setTimeout(
-        () => stop(new StoppedError("This ran for more than 10 seconds")),
-        RUN_TIMEOUT_MS,
-      );
-      try {
-        return await send<RunResult>({ type: "run", sql });
-      } finally {
-        clearTimeout(timer);
-      }
-    },
-    close: () => stop(new StoppedError("Practice ended")),
+  // Postgres cannot be interrupted here, so work that never ends takes the worker with it
+  const within = async <T>(ms: number, message: string, work: Promise<T>) => {
+    const timer = setTimeout(() => stop(new StoppedError(message)), ms);
+    try {
+      return await work;
+    } finally {
+      clearTimeout(timer);
+    }
   };
+  const open = async () => {
+    await send({ type: "open", snapshot });
+    return listTables(query);
+  };
+
+  try {
+    const tables = await within(
+      OPEN_TIMEOUT_MS,
+      "Postgres took too long to start",
+      open(),
+    );
+    return {
+      db: drizzle(async (sql, params) => ({ rows: await query(sql, params) })),
+      tables,
+      run: (sql) =>
+        within(
+          RUN_TIMEOUT_MS,
+          "This ran for more than 10 seconds",
+          send<RunResult>({ type: "run", sql }),
+        ),
+      close: () => stop(new StoppedError("Practice ended")),
+    };
+  } catch (error) {
+    worker.terminate();
+    throw error;
+  }
 };

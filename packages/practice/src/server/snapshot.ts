@@ -20,6 +20,7 @@ import type { Owner, Snapshot } from "../types";
 
 const ROWS_KEPT = 1_000;
 const HIDDEN = "[hidden]";
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 type User = typeof users.$inferSelect;
 type Merchant = typeof merchants.$inferSelect;
@@ -53,8 +54,13 @@ const findWithdrawals = (owner: SQL) =>
     .orderBy(desc(offRampTransactions.id))
     .limit(ROWS_KEPT);
 
+const isUuid = (value: string) => UUID.test(value);
+
 /** What the bank and its webhooks did for these transfers */
-const findBankSide = async (deposits: string[], withdrawals: string[]) => {
+const findBankSide = async (tokens: string[], references: string[]) => {
+  // Transfers from before the bank existed have other tokens
+  const deposits = tokens.filter(isUuid);
+  const withdrawals = references.filter(isUuid);
   const [payments, payouts, deliveries] = await Promise.all([
     db.select().from(bankPayments).where(inArray(bankPayments.id, deposits)),
     db

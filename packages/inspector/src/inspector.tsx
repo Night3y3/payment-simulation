@@ -54,6 +54,10 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
     setOpenTab(undefined);
     requestAnimationFrame(() => launcher.current?.focus());
   };
+  const closeOnEscape = ({ key, target }: KeyboardEvent) => {
+    const isInEditor = (target as Element).closest(".cm-editor");
+    if (key === "Escape" && !isInEditor) close();
+  };
   const onTabKey = (event: KeyboardEvent) => {
     const step = ARROW_STEP[event.key];
     if (!step) return;
@@ -81,7 +85,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
     <aside
       aria-label="Inspector"
       className="inspector-panel"
-      onKeyDown={({ key }) => key === "Escape" && close()}
+      onKeyDown={closeOnEscape}
     >
       <div className="flex items-stretch border-b border-line pl-5 pr-2">
         <div

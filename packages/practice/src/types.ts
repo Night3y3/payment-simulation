@@ -44,12 +44,16 @@ export interface SqlError {
   position?: number;
 }
 
-export type RunResult =
+export type RunResult = {
+  /** Something was committed. That can also happen before an error */
+  wasSaved: boolean;
+  durationMs: number;
+} & (
   | {
       ok: true;
       statements: StatementResult[];
       /** A transaction was left open, so it was rolled back */
       wasUndone: boolean;
-      durationMs: number;
     }
-  | { ok: false; error: SqlError; durationMs: number };
+  | { ok: false; error: SqlError }
+);

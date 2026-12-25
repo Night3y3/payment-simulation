@@ -1,22 +1,28 @@
-import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from "@codemirror/autocomplete";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { type EditorState, Prec } from "@codemirror/state";
+import { EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { minimalSetup } from "codemirror";
 import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
+import type { Draft } from "./draft";
 
 export interface SqlEditorHandle {
   /** The selected text, or everything when nothing is selected */
-  getSql: () => { text: string; from: number };
-  setSql: (text: string) => void;
+  getSql: () => { text: string; from: number; firstLine: number };
+  setDraft: (draft: Draft) => void;
   select: (position: number) => void;
 }
 
 interface SqlEditorProps {
   ref: Ref<SqlEditorHandle>;
-  initialSql: string;
+  initialDraft: Draft;
   tables: Record<string, string[]>;
   onChange: (text: string) => void;
   onRun: () => void;
@@ -40,6 +46,19 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.6" },
   ".cm-content": { minHeight: "7.5rem", padding: "0.75rem 0" },
   ".cm-line": { padding: "0 0.875rem" },
+  ".cm-tooltip": {
+    border: "1px solid rgb(var(--line))",
+    borderRadius: "0.25rem",
+    backgroundColor: "rgb(var(--surface))",
+    overflow: "hidden",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+    padding: "0.25rem 0.75rem",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "rgb(var(--accent))",
+    color: "rgb(var(--surface))",
+  },
   ".cm-placeholder": { color: "rgb(var(--muted))" },
 });
 
@@ -47,22 +66,27 @@ const readSql = ({ doc, selection }: EditorState) => {
   const { from, to } = selection.main;
   const selected = doc.sliceString(from, to);
   return selected.trim()
-    ? { text: selected, from }
-    : { text: doc.toString(), from: 0 };
+    ? { text: selected, from, firstLine: doc.lineAt(from).number }
+    : { text: doc.toString(), from: 0, firstLine: 1 };
 };
+
+const selectionOf = ({ text, selectFrom = text.length }: Draft) =>
+  EditorSelection.single(selectFrom, text.length);
+
+const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export const SqlEditor = ({
   ref,
-  initialSql,
+  initialDraft,
   tables,
   onChange,
   onRun,
 }: SqlEditorProps) => {
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
-  const latest = useRef({ initialSql, onChange, onRun });
+  const latest = useRef({ initialDraft, onChange, onRun });
   useEffect(() => {
-    latest.current = { initialSql, onChange, onRun };
+    latest.current = { initialDraft, onChange, onRun };
   });
 
   useEffect(() => {
@@ -76,38 +100,44 @@ export const SqlEditor = ({
     };
     const editor = new EditorView({
       parent: parent.current,
-      doc: latest.current.initialSql,
+      doc: latest.current.initialDraft.text,
+      selection: selectionOf(latest.current.initialDraft),
       extensions: [
         Prec.highest(keymap.of([runKey])),
         minimalSetup,
         closeBrackets(),
-        keymap.of(closeBracketsKeymap),
+        autocompletion({ icons: false }),
+        keymap.of([...closeBracketsKeymap, ...completionKeymap]),
         sql({ dialect: PostgreSQL, schema: tables, upperCaseKeywords: true }),
         syntaxHighlighting(highlight),
         theme,
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ "aria-label": "SQL" }),
-        placeholder('SELECT * FROM "LedgerEntry"'),
+        placeholder("Write your SQL here"),
         EditorView.updateListener.of(({ docChanged, state }) => {
           if (docChanged) latest.current.onChange(state.doc.toString());
         }),
       ],
     });
     view.current = editor;
+    // The button that opened the editor is gone, so nothing has the focus
+    if (document.activeElement === document.body && !hasTouch()) editor.focus();
     return () => editor.destroy();
   }, [tables]);
 
   useImperativeHandle(ref, () => ({
     getSql: () =>
-      view.current ? readSql(view.current.state) : { text: "", from: 0 },
-    setSql: (text) => {
+      view.current
+        ? readSql(view.current.state)
+        : { text: "", from: 0, firstLine: 1 },
+    setDraft: (draft) => {
       const editor = view.current;
       editor?.dispatch({
-        changes: { from: 0, to: editor.state.doc.length, insert: text },
-        selection: { anchor: text.length },
+        changes: { from: 0, to: editor.state.doc.length, insert: draft.text },
+        selection: selectionOf(draft),
+        scrollIntoView: true,
       });
-      editor?.focus();
-      parent.current?.scrollIntoView({ block: "nearest" });
+      if (draft.text) editor?.focus();
     },
     select: (position) => {
       const editor = view.current;
