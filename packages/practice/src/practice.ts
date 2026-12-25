@@ -113,10 +113,9 @@ export const usePractice = () =>
     () => OFF,
   );
 
-const markPageStale = (db: Reader) => {
-  if (state.status === "ready" && state.connection.db === db) {
-    setState({ ...state, isPageStale: true });
-  }
+const setPageStale = (db: Reader, isPageStale: boolean) => {
+  if (state.status !== "ready" || state.connection.db !== db) return;
+  if (state.isPageStale !== isPageStale) setState({ ...state, isPageStale });
 };
 
 /** Also while the copy is on its way, so nothing real happens by accident in between */
@@ -140,8 +139,12 @@ export const usePracticeData = <T>(
     if (!db) return;
     let isCurrent = true;
     latestLoad.current(db).then(
-      (data) => isCurrent && setCopy({ db, data }),
-      () => isCurrent && markPageStale(db),
+      (data) => {
+        if (!isCurrent) return;
+        setCopy({ db, data });
+        setPageStale(db, false);
+      },
+      () => isCurrent && setPageStale(db, true),
     );
     return () => {
       isCurrent = false;

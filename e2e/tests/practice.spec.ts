@@ -142,6 +142,11 @@ test("keeps the page when the copy cannot be read", async ({ page }) => {
     panel(page).getByText("The page could not read your copy"),
   ).toBeVisible();
   await expect(balance(page)).toContainText("₹0.00");
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(
+    panel(page).getByText("The page could not read your copy"),
+  ).toBeHidden();
+  await page.getByRole("link", { name: "Overview" }).click();
   await runSql(
     page,
     `INSERT INTO "Balance" ("userId", "amount", "locked")

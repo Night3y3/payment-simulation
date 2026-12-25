@@ -27,13 +27,16 @@ export const setDraft = (next: Draft) => {
   for (const listener of listeners) listener(next);
 };
 
-/** Puts a query below what was written, or in place of the one added before */
+/** Puts a query below what was written, in place of the one that was added before */
 export const addToDraft = (sql: string) => {
   const written = draft?.text.trim() ?? "";
-  const isReplaceable = !written || written === lastAdded;
+  const kept =
+    lastAdded && written.endsWith(lastAdded)
+      ? written.slice(0, -lastAdded.length).trimEnd()
+      : written;
   lastAdded = sql;
-  if (isReplaceable) return setDraft({ text: sql });
-  const before = `${written}\n\n`;
+  if (!kept) return setDraft({ text: sql });
+  const before = `${kept}\n\n`;
   setDraft({ text: before + sql, selectFrom: before.length });
 };
 
