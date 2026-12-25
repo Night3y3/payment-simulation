@@ -1,6 +1,6 @@
 import { db, type Transaction } from "@repo/db/client";
 import { type Trace, traces } from "@repo/db/schema";
-import { and, desc, eq, lt, lte } from "drizzle-orm";
+import { and, desc, eq, lt, lte, sql } from "drizzle-orm";
 
 const TRACES_KEPT = 100;
 const MAX_AGE_MS = 24 * 60 * 60_000;
@@ -58,6 +58,10 @@ const dropOldest = async (tx: Transaction, session: string) => {
 
 export const saveTrace = (trace: NewTrace) =>
   db.transaction(async (tx) => {
+    // Two saves at once would each miss the other and list the same page twice
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${trace.session}, 0))`,
+    );
     // Pages that refresh themselves would push everything else out
     if (await replaceRepeatedPage(tx, trace)) return;
     await tx.insert(traces).values(trace);
