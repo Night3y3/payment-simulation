@@ -1,16 +1,19 @@
+import type { Connection } from "@repo/practice/connect";
 import {
   fetchRealData,
   run,
   stopPractice,
   usePractice,
 } from "@repo/practice/practice";
-import type { RunResult, Table } from "@repo/practice/types";
+import type { Owner, Table } from "@repo/practice/types";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { explainError } from "./explain-error";
+import { Missions, MissionVerdict, useMissions } from "./missions";
 import { ResultTable } from "./result-table";
 import type { SqlEditorHandle } from "./sql-editor";
+import { type Outcome, useWorkspace } from "./use-workspace";
 
 const SqlEditor = lazy(async () => ({
   default: (await import("./sql-editor")).SqlEditor,
@@ -97,16 +100,23 @@ const toSchema = (tables: Table[]) =>
     ]),
   );
 
-interface Outcome {
-  result: RunResult;
-  sql: string;
-  /** Where the SQL starts in the editor, which matters when only a part ran */
-  from: number;
-}
-
-const Editor = ({ tables, starter }: { tables: Table[]; starter: string }) => {
+const PracticeWorkspace = ({
+  connection,
+  owner,
+}: {
+  connection: Connection;
+  owner: Owner;
+}) => {
+  const { tables } = connection;
   const editor = useRef<SqlEditorHandle>(null);
-  const [outcome, setOutcome] = useState<Outcome>();
+  const [workspace, update] = useWorkspace(connection);
+  const { outcome } = workspace;
+  const missions = useMissions({
+    owner,
+    workspace,
+    onChange: update,
+    onWrite: (sql) => editor.current?.setSql(sql),
+  });
   const [isRunning, setIsRunning] = useState(false);
   const schema = useMemo(() => toSchema(tables), [tables]);
 
@@ -116,16 +126,17 @@ const Editor = ({ tables, starter }: { tables: Table[]; starter: string }) => {
     setIsRunning(true);
     const result = await run(text);
     setIsRunning(false);
-    if (result) setOutcome({ result, sql: text, from });
+    if (result) update({ outcome: { result, sql: text, from } });
   };
 
   return (
     <>
+      <Missions {...missions} />
       <div className="mx-5 mt-4 rounded border border-line bg-surface focus-within:border-accent">
         <Suspense fallback={<div className="h-[11.375rem]" />}>
           <SqlEditor
             ref={editor}
-            initialSql={draft ?? starter}
+            initialSql={draft ?? STARTERS[owner.app]}
             tables={schema}
             onChange={(text) => {
               draft = text;
@@ -151,6 +162,7 @@ const Editor = ({ tables, starter }: { tables: Table[]; starter: string }) => {
           />
         )}
       </div>
+      <MissionVerdict {...missions} />
     </>
   );
 };
@@ -241,7 +253,7 @@ export const PracticeTab = () => {
           </Notice>
         </div>
       )}
-      <Editor tables={connection.tables} starter={STARTERS[owner.app]} />
+      <PracticeWorkspace connection={connection} owner={owner} />
     </>
   );
 };

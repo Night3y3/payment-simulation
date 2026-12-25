@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./connect": "./src/connect.ts",
     "./database": "./src/database.ts",
+    "./missions": "./src/missions/index.ts",
     "./practice": "./src/practice.ts",
     "./server/snapshot": "./src/server/snapshot.ts",
     "./types": "./src/types.ts"
