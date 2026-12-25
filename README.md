@@ -177,9 +177,9 @@ flowchart LR
   User -->|sends and receives| p2pTransfer
   User -->|deposits| OnRampTransaction
   User -->|withdraws| OffRampTransaction
-  User -->|pays| PaymentRequest
   Merchant -->|withdraws| OffRampTransaction
   Merchant -->|creates| PaymentRequest
+  PaymentRequest -->|paid by| Payer[User]
   OnRampTransaction -.->|token| BankPayment
   OffRampTransaction -.->|reference| BankPayout
   BankPayment -->|approved by| BankCustomer
