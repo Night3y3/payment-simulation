@@ -44,6 +44,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@fontsource-variable/anek-latin": "^5.2.0",
+        "@repo/inspector": "*",
         "@repo/shared": "*",
         "@repo/ui": "*",
         "react": "^19.3.1",
@@ -72,6 +73,7 @@
         "@fontsource-variable/anek-latin": "^5.2.0",
         "@repo/auth": "*",
         "@repo/db": "*",
+        "@repo/inspector": "*",
         "@repo/shared": "*",
         "@repo/ui": "*",
         "@repo/wallet": "*",
@@ -102,6 +104,7 @@
         "@fontsource-variable/anek-latin": "^5.2.0",
         "@repo/auth": "*",
         "@repo/db": "*",
+        "@repo/inspector": "*",
         "@repo/shared": "*",
         "@repo/ui": "*",
         "@repo/wallet": "*",
@@ -212,6 +215,23 @@
         "eslint-plugin-react-hooks": "^5.2.0",
         "globals": "^16.0.0",
         "typescript-eslint": "^8.77.0",
+      },
+    },
+    "packages/inspector": {
+      "name": "@repo/inspector",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@repo/eslint-config": "*",
+        "@repo/typescript-config": "*",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.2.0",
+        "eslint": "^9.8.0",
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
       },
     },
     "packages/shared": {
@@ -497,6 +517,8 @@
     "@repo/db": ["@repo/db@workspace:packages/db"],
 
     "@repo/eslint-config": ["@repo/eslint-config@workspace:packages/eslint-config"],
+
+    "@repo/inspector": ["@repo/inspector@workspace:packages/inspector"],
 
     "@repo/shared": ["@repo/shared@workspace:packages/shared"],
 

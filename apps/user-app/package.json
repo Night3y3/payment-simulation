@@ -13,6 +13,7 @@
     "@fontsource-variable/anek-latin": "^5.2.0",
     "@repo/auth": "*",
     "@repo/db": "*",
+    "@repo/inspector": "*",
     "@repo/shared": "*",
     "@repo/ui": "*",
     "@repo/wallet": "*",
