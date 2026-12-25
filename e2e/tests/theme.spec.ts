@@ -64,6 +64,17 @@ test("choosing the device's theme follows the device again", async ({
   await expectTheme(page, "dark");
 });
 
+test("two quick presses bring the first theme back", async ({ page }) => {
+  await page.goto(WALLET);
+  await expect(toggle(page)).toBeEnabled();
+  await toggle(page).evaluate((button: HTMLElement) => {
+    button.click();
+    button.click();
+  });
+  await page.reload();
+  await expectTheme(page, "light");
+});
+
 test("a page catches up when the device changes while it loads", async ({
   page,
 }) => {
