@@ -38,7 +38,7 @@ const StatementList = ({ entries }: StatementProps) => (
 );
 
 const StatementTable = ({ entries }: StatementProps) => (
-  <Card className="hidden overflow-hidden sm:block">
+  <Card className="hidden overflow-x-auto sm:block">
     <table className="w-full">
       <thead className="bg-accent/50 text-left text-sm text-muted-foreground">
         <tr>
