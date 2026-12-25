@@ -13,5 +13,6 @@ test-results
 *.tsbuildinfo
 *.log
 .DS_Store
+.claude
 next-env.d.ts
 apps/*/AGENTS.md
