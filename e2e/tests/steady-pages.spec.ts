@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createBankAccount, createWallet, urls } from "./actors";
+import { createBankAccount, createWallet, signInToBank, urls } from "./actors";
 
 const openPractice = async (page: Page, sql: string) => {
   await page.getByRole("button", { name: "Inspect" }).click();
@@ -62,10 +62,23 @@ test("the bank keeps a page until the next one is ready and loads it once", asyn
 test("signing in to the bank goes back to the page that asked for it", async ({
   page,
 }) => {
-  await page.goto(`${urls.bank}/pay/00000000-0000-4000-8000-000000000000`);
-  await expect(page).toHaveURL(/\/login\?from=%2Fpay%2F/);
-  await page.goto(`${urls.bank}/login?from=https://example.com/`);
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  const { email } = await createBankAccount(page);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(`${urls.bank}/login`);
+  const path = "/pay/00000000-0000-4000-8000-000000000000";
+  await page.goto(`${urls.bank}${path}`);
+  await expect(page).toHaveURL(/\/login\?from=/);
+  await signInToBank(page, email);
+  await expect(page).toHaveURL(`${urls.bank}${path}`);
+});
+
+test("signing in to the bank never leaves the bank", async ({ page }) => {
+  const { email } = await createBankAccount(page);
+  for (const target of ["https://example.com/", "/\\example.com/"]) {
+    await page.goto(`${urls.bank}/login?from=${encodeURIComponent(target)}`);
+    await signInToBank(page, email);
+    await expect(page).toHaveURL(`${urls.bank}/`);
+  }
 });
 
 test("the sign in form shows before its code loads", async ({ page }) => {
