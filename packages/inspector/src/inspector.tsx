@@ -6,7 +6,7 @@ import { type KeyboardEvent, lazy, Suspense, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
-import { setOpenTab, type Tab, useOpenTab } from "./panel-state";
+import { setOpenTab, type Tab, tabId, useOpenTab } from "./panel-state";
 import { SqlTab } from "./sql-tab";
 import "./styles.css";
 import { useRecordings } from "./use-recordings";
@@ -98,7 +98,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
                 ref={selected ? selectedTab : undefined}
                 type="button"
                 role="tab"
-                id={`inspector-tab-${id}`}
+                id={tabId(id)}
                 aria-selected={selected}
                 aria-controls="inspector-content"
                 tabIndex={selected ? 0 : -1}
@@ -123,9 +123,10 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         </button>
       </div>
       <div
+        key={openTab}
         role="tabpanel"
         id="inspector-content"
-        aria-labelledby={`inspector-tab-${openTab}`}
+        aria-labelledby={tabId(openTab)}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {openTab === "guide" && (

@@ -12,6 +12,7 @@ import type { Owner } from "@repo/practice/types";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
 import { useState } from "react";
+import { Chevron } from "./chevron";
 import { readSolved, saveSolved } from "./solved-missions";
 import type { MissionProgress, Workspace } from "./use-workspace";
 
@@ -243,12 +244,9 @@ export const Missions = ({
         type="button"
         aria-expanded={isListOpen}
         onClick={() => setIsListOpen(!isListOpen)}
-        className="flex flex-1 items-center gap-3 px-3 py-2.5 text-left"
+        className="flex flex-1 items-start gap-3 px-3 py-2.5 text-left"
       >
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 border-b-2 border-r-2 border-muted transition-transform motion-reduce:transition-none ${isListOpen ? "rotate-45" : "-rotate-45"}`}
-        />
+        <Chevron isOpen={isListOpen} />
         <span className="font-semibold">Missions</span>
         <span className="text-sm text-muted">
           {list.filter(({ id }) => solved.includes(id)).length} of {list.length}{" "}

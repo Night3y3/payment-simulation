@@ -19,7 +19,27 @@ interface Reply {
 
 const LIST_TABLES = `
   SELECT n.nspname, c.relname, json_agg(
-    json_build_object('name', a.attname, 'type', format_type(a.atttypid, NULL))
+    json_build_object(
+      'name', a.attname,
+      'type', format_type(a.atttypid, NULL),
+      'isKey', EXISTS (
+        SELECT 1 FROM pg_constraint k
+        WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY(k.conkey)
+      ),
+      'references', (
+        SELECT target.relname || '.' || target_column.attname
+        FROM pg_constraint f
+        JOIN pg_class target ON target.oid = f.confrelid
+        JOIN pg_attribute target_column
+          ON target_column.attrelid = target.oid
+          AND target_column.attnum = f.confkey[1]
+        WHERE f.conrelid = c.oid AND f.contype = 'f' AND f.conkey = ARRAY[a.attnum]
+      ),
+      'values', (
+        SELECT json_agg(e.enumlabel ORDER BY e.enumsortorder)
+        FROM pg_enum e WHERE e.enumtypid = a.atttypid
+      )
+    )
     ORDER BY a.attnum
   )
   FROM pg_class c
@@ -29,6 +49,17 @@ const LIST_TABLES = `
   GROUP BY n.nspname, c.relname
   ORDER BY n.nspname DESC, c.relname
 `;
+
+type Query = (sql: string) => Promise<unknown[]>;
+
+export const listTables = async (query: Query): Promise<Table[]> => {
+  const rows = (await query(LIST_TABLES)) as [string, string, string][];
+  return rows.map(([schema, name, columns]) => ({
+    schema,
+    name,
+    columns: JSON.parse(columns),
+  }));
+};
 
 const RUN_TIMEOUT_MS = 10_000;
 
@@ -72,14 +103,9 @@ export const connect = async (snapshot: Snapshot): Promise<Connection> => {
     send<unknown[]>({ type: "query", sql, params });
 
   await send({ type: "open", snapshot });
-  const tables = (await query(LIST_TABLES)) as [string, string, string][];
   return {
     db: drizzle(async (sql, params) => ({ rows: await query(sql, params) })),
-    tables: tables.map(([schema, name, columns]) => ({
-      schema,
-      name,
-      columns: JSON.parse(columns),
-    })),
+    tables: await listTables(query),
     run: async (sql) => {
       // Postgres cannot be interrupted here, so a query that never ends takes its worker with it
       const timer = setTimeout(

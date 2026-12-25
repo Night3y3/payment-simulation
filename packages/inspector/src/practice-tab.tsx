@@ -8,11 +8,13 @@ import {
 import type { Owner, Table } from "@repo/practice/types";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { getDraft, keepDraft, onNewDraft, setDraft } from "./draft";
 import { explainError } from "./explain-error";
 import { Missions, MissionVerdict, useMissions } from "./missions";
 import { ResultTable } from "./result-table";
 import type { SqlEditorHandle } from "./sql-editor";
+import { TableBrowser } from "./table-browser";
 import { type Outcome, useWorkspace } from "./use-workspace";
 
 const SqlEditor = lazy(async () => ({
@@ -38,9 +40,6 @@ const STARTERS = {
   bank: FIRST_BANK_SQL,
 };
 
-// Kept outside the component, so switching tabs does not lose what was written
-let draft: string | undefined;
-
 const Start = ({
   notice,
   isLoading,
@@ -64,7 +63,7 @@ const Start = ({
       </Button>
       <p className="mt-3 text-sm text-muted">
         A refresh wipes everything you change. Fetch the real data to start
-        again.
+        again.{getDraft() && " Your query is waiting in the editor."}
       </p>
     </div>
   </div>
@@ -115,10 +114,12 @@ const PracticeWorkspace = ({
     owner,
     workspace,
     onChange: update,
-    onWrite: (sql) => editor.current?.setSql(sql),
+    onWrite: setDraft,
   });
   const [isRunning, setIsRunning] = useState(false);
   const schema = useMemo(() => toSchema(tables), [tables]);
+
+  useEffect(() => onNewDraft((sql) => editor.current?.setSql(sql)), []);
 
   const runEditor = async () => {
     const { text = "", from = 0 } = editor.current?.getSql() ?? {};
@@ -136,11 +137,9 @@ const PracticeWorkspace = ({
         <Suspense fallback={<div className="h-[11.375rem]" />}>
           <SqlEditor
             ref={editor}
-            initialSql={draft ?? STARTERS[owner.app]}
+            initialSql={getDraft() ?? STARTERS[owner.app]}
             tables={schema}
-            onChange={(text) => {
-              draft = text;
-            }}
+            onChange={keepDraft}
             onRun={runEditor}
           />
           <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2">
@@ -163,6 +162,7 @@ const PracticeWorkspace = ({
         )}
       </div>
       <MissionVerdict {...missions} />
+      <TableBrowser tables={tables} onPick={setDraft} />
     </>
   );
 };

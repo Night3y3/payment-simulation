@@ -12,10 +12,20 @@ export interface Snapshot {
   tables: { name: string; rows: object[] }[];
 }
 
+export interface Column {
+  name: string;
+  type: string;
+  isKey?: boolean;
+  /** The column it links to, like "User.id" */
+  references?: string | null;
+  /** The only values an enum column accepts */
+  values?: string[] | null;
+}
+
 export interface Table {
   schema: string;
   name: string;
-  columns: { name: string; type: string }[];
+  columns: Column[];
 }
 
 export type Cell = string | number | boolean | null;

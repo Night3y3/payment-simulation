@@ -107,6 +107,7 @@ export const SqlEditor = ({
         selection: { anchor: text.length },
       });
       editor?.focus();
+      parent.current?.scrollIntoView({ block: "nearest" });
     },
     select: (position) => {
       const editor = view.current;
@@ -118,5 +119,5 @@ export const SqlEditor = ({
     },
   }));
 
-  return <div ref={parent} className="font-mono" />;
+  return <div ref={parent} className="scroll-mt-28 font-mono" />;
 };
