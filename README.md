@@ -34,6 +34,8 @@ Bob uses `2222222222`, `bob@paysim.test` and `bob12345`. Alice's bank account nu
 
 New bank customers verify their email through the bank's simulated inbox.
 
+The apps follow the light or dark setting of your device. The button in the header switches all three.
+
 ## Inspector
 
 Press **Inspect** in any of the three apps. It stays open as you move between them.
