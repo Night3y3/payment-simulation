@@ -3,31 +3,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "node scripts/setup.mjs",
-    "dev": "dotenv -- turbo run dev",
-    "build": "dotenv -- turbo run build",
-    "start": "dotenv -- turbo run start",
+    "setup": "bun scripts/setup.mjs",
+    "dev": "bun --env-file=.env turbo run dev",
+    "build": "bun --env-file=.env turbo run build",
+    "start": "bun --env-file=.env turbo run start",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "dotenv -- node scripts/test.mjs",
-    "e2e": "dotenv -- npm run e2e --workspace e2e",
-    "db:migrate": "dotenv -- npm run db:migrate --workspace @repo/db",
-    "db:deploy": "dotenv -- npm run db:deploy --workspace @repo/db",
-    "db:check": "dotenv -- npm run db:check --workspace @repo/db",
-    "db:seed": "dotenv -- npm run db:seed --workspace @repo/db",
-    "db:studio": "dotenv -- npm run db:studio --workspace @repo/db",
+    "test": "bun scripts/test.mjs",
+    "e2e": "bun --env-file=../.env run --cwd e2e e2e",
+    "db:generate": "bun --env-file=../../.env run --cwd packages/db db:generate",
+    "db:migrate": "bun --env-file=../../.env run --cwd packages/db db:migrate",
+    "db:seed": "bun --env-file=../../.env run --cwd packages/db db:seed",
+    "db:studio": "bun --env-file=../../.env run --cwd packages/db db:studio",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "dotenv-cli": "^11.1.0",
     "prettier": "^3.2.5",
     "turbo": "^2.11.17"
   },
   "engines": {
-    "node": ">=22.12"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "npm@10.9.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*",

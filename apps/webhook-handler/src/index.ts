@@ -14,7 +14,7 @@ const reconciler = startReconciler(
 
 const shutdown = () => {
   clearInterval(reconciler);
-  server.close(() => db.$disconnect());
+  server.close(() => db.$client.end());
 };
 
 process.once("SIGINT", shutdown);

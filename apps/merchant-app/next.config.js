@@ -5,9 +5,13 @@ module.exports = {
   transpilePackages: [
     "@repo/auth",
     "@repo/db",
+    "@repo/inspector",
     "@repo/shared",
+    "@repo/trace",
     "@repo/ui",
     "@repo/wallet",
   ],
-  serverExternalPackages: ["@prisma/adapter-pg", "@prisma/client", "bcrypt"],
+  // The dev server would print the arguments of every action, passwords included
+  logging: { serverFunctions: false },
+  serverExternalPackages: ["bcrypt", "pg"],
 };

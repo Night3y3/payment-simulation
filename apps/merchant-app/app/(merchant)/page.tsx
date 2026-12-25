@@ -1,4 +1,4 @@
-import type { PaymentRequestStatus } from "@repo/db/types";
+import type { PaymentRequest } from "@repo/db/schema";
 import { formatPaise } from "@repo/shared/money";
 import { ActionForm } from "@repo/ui/action-form";
 import { Balance } from "@repo/ui/balance";
@@ -8,9 +8,10 @@ import { getPaymentRequests } from "@repo/wallet";
 import { RequestActions } from "../../components/RequestActions";
 import { requestPayment } from "../../lib/actions";
 import { requireMerchant } from "../../lib/auth";
+import { recordPage } from "../../lib/recorder";
 
 const STATUS: Record<
-  PaymentRequestStatus,
+  PaymentRequest["status"],
   { label: string; className: string }
 > = {
   Open: { label: "Waiting for payment", className: "text-muted" },
@@ -18,7 +19,7 @@ const STATUS: Record<
   Cancelled: { label: "Cancelled", className: "text-negative" },
 };
 
-export default async function PaymentsPage() {
+export default recordPage("Payments", async function PaymentsPage() {
   const merchant = await requireMerchant();
   const requests = await getPaymentRequests(merchant.id);
   const isWaiting = requests.some(({ status }) => status === "Open");
@@ -86,4 +87,4 @@ export default async function PaymentsPage() {
       </div>
     </>
   );
-}
+});

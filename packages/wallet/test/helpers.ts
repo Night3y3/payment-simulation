@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { db } from "@repo/db/client";
+import { ledgerEntries } from "@repo/db/schema";
+import { eq, sum } from "drizzle-orm";
 import { openDeposit, registerUser, settleDeposit } from "../src";
 
 export const createUser = async (balance = 0) => {
@@ -17,16 +19,10 @@ export const createUser = async (balance = 0) => {
   return { id, number };
 };
 
-export const balanceOf = (userId: number) =>
-  db.balance.findUniqueOrThrow({
-    where: { userId },
-    select: { amount: true, locked: true },
-  });
-
 export const ledgerTotal = async (userId: number) => {
-  const { _sum } = await db.ledgerEntry.aggregate({
-    where: { userId },
-    _sum: { amount: true },
-  });
-  return _sum.amount ?? 0;
+  const [row] = await db
+    .select({ total: sum(ledgerEntries.amount) })
+    .from(ledgerEntries)
+    .where(eq(ledgerEntries.userId, userId));
+  return Number(row?.total ?? 0);
 };

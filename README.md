@@ -4,15 +4,15 @@ A digital wallet, a bank and a merchant checkout that run entirely on your machi
 
 ## Quick start
 
-You need Node 22.12 or later and Docker.
+You need [Bun](https://bun.sh) 1.5 or later and Docker. Node is not required.
 
 ```sh
-npm ci
-npm run setup
-npm run dev
+bun install
+bun run setup
+bun run dev
 ```
 
-`npm run setup` writes a `.env` with random secrets, starts Postgres, applies migrations and adds demo data. If you already run Postgres, create `.env` from `.env.example`, set `DATABASE_URL`, and use `npm run setup -- --skip-docker`.
+`bun run setup` writes a `.env` with random secrets, starts Postgres, applies migrations and adds demo data. If you already run Postgres, create `.env` from `.env.example`, set `DATABASE_URL`, and use `bun run setup --skip-docker`.
 
 | App             | URL                   | Demo sign in                     |
 | --------------- | --------------------- | -------------------------------- |
@@ -30,9 +30,19 @@ Bob uses `2222222222`, `bob@paysim.test` and `bob12345`. Alice's bank account nu
 2. **Withdraw.** Send money to `500000000001` and watch the held amount settle. Use an unknown account number to see it come back.
 3. **Send.** Pay Bob by phone number.
 4. **Pay a merchant.** Create a request in the merchant app and open its payment page as Alice. Then withdraw the money to a bank account.
-5. **Break it.** Start each app in its own terminal with `npx dotenv -- npm run dev --workspace <app>`. Stop `webhook-handler`, approve a deposit, then start it again. The deposit completes on the next retry.
+5. **Break it.** Start each app in its own terminal with `bun --env-file=.env run --filter <app> dev`. Stop `webhook-handler`, approve a deposit, then start it again. The deposit completes on the next retry.
 
 New bank customers verify their email through the bank's simulated inbox.
+
+## Inspector
+
+Press **Inspect** in any of the three apps. It stays open as you move between them.
+
+- **Guide** says what the page is for and what each control does. The numbers match the pins on the page.
+- **SQL** lists the queries each tap ran, in order. Switch between the skeleton with its placeholders and the actual query with the values filled in.
+- **Flow** shows the functions each tap called, what each one is for and how long it took. It follows a deposit from the wallet to the bank, the webhook handler and back.
+
+Opening it also starts recording what your taps run: every SQL query with its values, for the last 100 taps, page loads and background steps. Only the browser that made a recording can read it, passwords are replaced by `[hidden]`, and recordings older than a day are deleted when the next browser starts recording. Set `INSPECTOR=off` to turn recording off.
 
 ## How it fits together
 
@@ -60,7 +70,9 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/wallet`      | Every operation that changes a wallet or merchant balance |
 | `packages/shared`      | Bank API contract and client, webhook signatures, money   |
 | `packages/auth`        | Sign in for both Next.js apps                             |
-| `packages/db`          | Prisma schema, migrations, seed                           |
+| `packages/db`          | Drizzle schema, migrations, seed                          |
+| `packages/inspector`   | The Inspect panel, and storage for its recordings         |
+| `packages/trace`       | Follows a request through functions and SQL               |
 | `packages/ui`          | Shared components and themes                              |
 | `e2e`                  | Browser tests across all running apps                     |
 
@@ -97,21 +109,25 @@ A withdrawal runs the other way. The wallet moves the amount from available to h
 
 This is a simulator, not a template for production.
 
+- The inspector shows real query values, including some about other people, such as the balance of someone you pay. Set `INSPECTOR=off` if anyone else can reach your copy.
 - Sign in attempts are counted in memory, so the count restarts with the app and is not shared between instances.
 - The simulated inbox stays in the browser that opened the account, for 24 hours. If you lose it before verifying, sign up again with another email.
 
 ## Commands
 
-| Command              | Purpose                                                 |
-| -------------------- | ------------------------------------------------------- |
-| `npm run dev`        | Start everything with reload                            |
-| `npm run build`      | Build everything                                        |
-| `npm start`          | Start the production builds                             |
-| `npm test`           | Unit and integration tests, against `TEST_DATABASE_URL` |
-| `npm run e2e`        | Browser tests, against the production builds            |
-| `npm run lint`       | ESLint                                                  |
-| `npm run typecheck`  | TypeScript                                              |
-| `npm run db:migrate` | Create a migration after a schema change                |
-| `npm run db:studio`  | Browse the database                                     |
+| Command               | Purpose                                                 |
+| --------------------- | ------------------------------------------------------- |
+| `bun run dev`         | Start everything with reload                            |
+| `bun run build`       | Build everything                                        |
+| `bun run start`       | Start the production builds                             |
+| `bun run test`        | Unit and integration tests, against `TEST_DATABASE_URL` |
+| `bun run e2e`         | Browser tests, against the production builds            |
+| `bun run lint`        | ESLint                                                  |
+| `bun run typecheck`   | TypeScript                                              |
+| `bun run db:generate` | Create a migration after a schema change                |
+| `bun run db:migrate`  | Apply migrations                                        |
+| `bun run db:studio`   | Browse the database                                     |
 
-Before the first `npm run e2e`, run `npm run build` and `npx playwright install chromium`.
+Use `bun run test`, not `bun test`, which starts Bun's own test runner.
+
+Before the first `bun run e2e`, run `bun run build` and `bunx playwright install chromium`.

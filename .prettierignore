@@ -1,7 +1,7 @@
 .next
 .turbo
 dist
-generated
-package-lock.json
-packages/db/prisma/migrations
+packages/db/generated
+bun.lock
+packages/db/migrations
 next-env.d.ts

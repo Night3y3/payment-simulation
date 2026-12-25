@@ -1,3 +1,4 @@
+import { recordServiceRequests } from "@repo/inspector/server/express";
 import {
   createPaymentSchema,
   createPayoutSchema,
@@ -15,7 +16,7 @@ import { createPayout } from "../services/payouts";
 
 export const gatewayRouter = Router();
 
-gatewayRouter.use(requirePartner);
+gatewayRouter.use(requirePartner, recordServiceRequests("bank"));
 
 gatewayRouter.post("/payments", async (req, res) => {
   res

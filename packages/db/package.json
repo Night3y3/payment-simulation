@@ -5,31 +5,33 @@
   "type": "module",
   "exports": {
     "./client": "./src/client.ts",
-    "./types": "./src/types.ts"
+    "./errors": "./src/errors.ts",
+    "./schema": "./src/schema.ts"
   },
   "scripts": {
-    "generate": "prisma generate",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
-    "db:check": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
-    "db:seed": "prisma generate && tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "test": "bun --bun vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun scripts/migrate.ts",
+    "db:seed": "bun scripts/seed.ts",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1"
+    "@repo/trace": "*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^22.5.1",
+    "@types/pg": "^8.16.0",
     "bcrypt": "^6.0.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.8.0",
-    "prisma": "^7.10.1",
-    "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

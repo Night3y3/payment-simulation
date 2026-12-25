@@ -6,6 +6,6 @@ export default {
   content: [
     "./app/**/*.tsx",
     "./components/**/*.tsx",
-    "../../packages/{auth,ui}/src/**/*.tsx",
+    "../../packages/{auth,inspector,ui}/src/**/*.tsx",
   ],
 };

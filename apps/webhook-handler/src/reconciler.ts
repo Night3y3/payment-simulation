@@ -1,3 +1,4 @@
+import { withoutValues } from "@repo/db/errors";
 import type { BankClient } from "@repo/shared/bank-client";
 import {
   findStaleDeposits,
@@ -13,7 +14,8 @@ const staleBefore = () => new Date(Date.now() - STALE_AFTER_MS);
 
 const runAll = async (tasks: Promise<unknown>[]) => {
   for (const result of await Promise.allSettled(tasks)) {
-    if (result.status === "rejected") console.error(result.reason);
+    if (result.status === "rejected")
+      console.error(withoutValues(result.reason));
   }
 };
 

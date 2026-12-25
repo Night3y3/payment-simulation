@@ -4,17 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsup",
-    "start": "node dist/index.js",
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run"
+    "test": "bun --bun vitest run"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "@repo/db": "*",
+    "@repo/inspector": "*",
     "@repo/shared": "*",
     "@repo/wallet": "*",
     "express": "^5.1.0",
@@ -26,10 +24,9 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.5.1",
     "@types/supertest": "^6.0.2",
+    "drizzle-orm": "^0.45.4",
     "eslint": "^9.8.0",
     "supertest": "^7.0.0",
-    "tsup": "^8.5.0",
-    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

@@ -10,11 +10,13 @@
   "scripts": {
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run"
+    "test": "bun --bun vitest run"
   },
   "dependencies": {
     "@repo/db": "*",
     "@repo/shared": "*",
+    "@repo/trace": "*",
+    "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

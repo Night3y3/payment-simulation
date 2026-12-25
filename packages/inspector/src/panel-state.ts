@@ -1,0 +1,34 @@
+import { useSyncExternalStore } from "react";
+
+export type Tab = "guide" | "sql" | "flow";
+
+const COOKIE = "paysim-inspector";
+const TABS: readonly Tab[] = ["guide", "sql", "flow"];
+
+const listeners = new Set<() => void>();
+
+const readTab = (): Tab | undefined => {
+  const value = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+  return TABS.find((tab) => tab === value);
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+// Cookies ignore the port, so the panel stays open from the wallet to the bank and back
+export const setOpenTab = (tab: Tab | undefined) => {
+  document.cookie = tab
+    ? `${COOKIE}=${tab}; path=/; samesite=lax`
+    : `${COOKIE}=; path=/; samesite=lax; max-age=0`;
+  for (const listener of listeners) listener();
+};
+
+export const useOpenTab = () =>
+  useSyncExternalStore(subscribe, readTab, () => undefined);

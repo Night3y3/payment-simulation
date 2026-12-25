@@ -1,18 +1,23 @@
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/client";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { createPool } from "./pool";
+import { tracePool } from "./trace-pool";
 
 const createClient = () => {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return drizzle(tracePool(createPool(connectionString)));
 };
 
-const globalForPrisma = globalThis as typeof globalThis & {
-  prisma?: PrismaClient;
+type Database = ReturnType<typeof createClient>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+const globalForDb = globalThis as typeof globalThis & { db?: Database };
+
+export const db = globalForDb.db ?? createClient();
+
+if (process.env.NODE_ENV !== "production") globalForDb.db = db;
+
+export const requireRow = <T>([row]: T[]) => {
+  if (!row) throw new Error("Expected the database to return a row");
+  return row;
 };
-
-export const db = globalForPrisma.prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
-
-export { Prisma } from "../generated/client";

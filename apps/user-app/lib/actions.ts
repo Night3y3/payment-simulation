@@ -22,6 +22,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "./auth";
 import { bank, DEPOSIT_RETURN_URL } from "./bank";
+import { recordAction } from "./recorder";
 
 const phoneNumber = z.string().regex(/^\d{10}$/, "Enter a 10-digit number");
 
@@ -36,70 +37,82 @@ const transferSchema = z.object({
   toNumber: phoneNumber,
 });
 
-export const signUp = async (values: FormValues) =>
-  reportErrors(async () => {
-    const { password, ...details } = signUpSchema.parse(values);
-    await registerUser({
-      ...details,
-      passwordHash: await hashPassword(password),
-    });
-    return { redirectTo: "/signin?created=1" };
-  });
-
-export const addMoney = async (values: FormValues) => {
-  const user = await requireUser("/transfer");
-  return reportErrors(async () => {
-    const { amount } = depositSchema.parse(values);
-    const payment = await bank
-      .createPayment({
-        amount,
-        returnUrl: DEPOSIT_RETURN_URL,
-      })
-      .catch(() => {
-        throw new WalletError(`${BANK_NAME} is not responding. Try again.`);
+export const signUp = recordAction(
+  "Create wallet",
+  async (values: FormValues) =>
+    reportErrors(async () => {
+      const { password, ...details } = signUpSchema.parse(values);
+      await registerUser({
+        ...details,
+        passwordHash: await hashPassword(password),
       });
-    await openDeposit({
-      userId: user.id,
-      token: payment.id,
-      amount,
-      provider: BANK_NAME,
-    });
-    return { redirectTo: payment.checkoutUrl };
-  });
-};
+      return { redirectTo: "/signin?created=1" };
+    }),
+);
 
-export const withdraw = async (values: FormValues) => {
-  const user = await requireUser("/transfer");
-  return reportErrors(async () => {
-    const withdrawal = await requestWithdrawal({
-      userId: user.id,
-      ...withdrawalSchema.parse(values),
+export const addMoney = recordAction(
+  "Continue to the bank",
+  async (values: FormValues) => {
+    const user = await requireUser("/transfer");
+    return reportErrors(async () => {
+      const { amount } = depositSchema.parse(values);
+      const payment = await bank
+        .createPayment({
+          amount,
+          returnUrl: DEPOSIT_RETURN_URL,
+        })
+        .catch(() => {
+          throw new WalletError(`${BANK_NAME} is not responding. Try again.`);
+        });
+      await openDeposit({
+        userId: user.id,
+        token: payment.id,
+        amount,
+        provider: BANK_NAME,
+      });
+      return { redirectTo: payment.checkoutUrl };
     });
-    const result = await sendToBank(bank, withdrawal);
-    revalidatePath("/", "layout");
-    return result;
-  });
-};
+  },
+);
 
-export const sendMoney = async (values: FormValues) => {
-  const user = await requireUser("/p2p");
-  return reportErrors(async () => {
-    const { amount, toNumber } = transferSchema.parse(values);
-    const { recipient } = await transfer({
-      fromUserId: user.id,
-      toNumber,
-      amount,
+export const withdraw = recordAction(
+  "Withdraw to bank",
+  async (values: FormValues) => {
+    const user = await requireUser("/transfer");
+    return reportErrors(async () => {
+      const withdrawal = await requestWithdrawal({
+        userId: user.id,
+        ...withdrawalSchema.parse(values),
+      });
+      const result = await sendToBank(bank, withdrawal);
+      revalidatePath("/", "layout");
+      return result;
     });
-    revalidatePath("/", "layout");
-    return { success: `Sent ${formatPaise(amount)} to ${recipient}` };
-  });
-};
+  },
+);
 
-export const payRequest = async (id: string) => {
+export const sendMoney = recordAction(
+  "Send money",
+  async (values: FormValues) => {
+    const user = await requireUser("/p2p");
+    return reportErrors(async () => {
+      const { amount, toNumber } = transferSchema.parse(values);
+      const { recipient } = await transfer({
+        fromUserId: user.id,
+        toNumber,
+        amount,
+      });
+      revalidatePath("/", "layout");
+      return { success: `Sent ${formatPaise(amount)} to ${recipient}` };
+    });
+  },
+);
+
+export const payRequest = recordAction("Pay a merchant", async (id: string) => {
   const user = await requireUser(`/pay/${id}`);
   return reportErrors(async () => {
     await payPaymentRequest(user.id, z.uuid().parse(id));
     revalidatePath("/", "layout");
     return {};
   });
-};
+});

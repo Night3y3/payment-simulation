@@ -6,10 +6,11 @@ import { getBalance } from "@repo/wallet";
 import type { Metadata } from "next";
 import { sendMoney } from "../../../lib/actions";
 import { requireUser } from "../../../lib/auth";
+import { recordPage } from "../../../lib/recorder";
 
 export const metadata: Metadata = { title: "Send money" };
 
-export default async function SendPage() {
+export default recordPage("Send money", async function SendPage() {
   const user = await requireUser("/p2p");
   const { amount } = await getBalance(user.id);
 
@@ -34,4 +35,4 @@ export default async function SendPage() {
       </ActionForm>
     </FormPage>
   );
-}
+});

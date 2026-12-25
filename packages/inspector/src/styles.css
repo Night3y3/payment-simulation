@@ -1,0 +1,113 @@
+:root {
+  --inspector-width: clamp(22rem, 34vw, 34rem);
+  --inspector-height: 55dvh;
+}
+
+.inspector-panel {
+  position: fixed;
+  z-index: 40;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  height: var(--inspector-height);
+  border-top: 1px solid rgb(var(--line));
+  background: rgb(var(--surface));
+  box-shadow: 0 -8px 24px rgb(var(--ink) / 0.12);
+}
+
+.inspector-launcher {
+  position: fixed;
+  z-index: 30;
+  right: 1rem;
+  bottom: 1rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  background: rgb(var(--ink));
+  color: rgb(var(--surface));
+  font-weight: 600;
+}
+
+.inspector-launcher:hover {
+  background: rgb(var(--accent));
+}
+
+body {
+  padding-bottom: 4rem;
+}
+
+html[data-inspector] {
+  scroll-padding-bottom: var(--inspector-height);
+}
+
+html[data-inspector] body {
+  padding-bottom: var(--inspector-height);
+}
+
+.inspector-pins {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.inspector-pin {
+  position: absolute;
+  /* Stays on the page when the control touches its edge */
+  top: max(-0.75rem, 4px - var(--top));
+  left: max(-1.125rem, 4px - var(--left));
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 2px solid rgb(var(--surface));
+  border-radius: 9999px;
+  background: rgb(var(--accent));
+  color: rgb(var(--surface));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform 150ms ease-out;
+}
+
+.inspector-pin[data-active="true"] {
+  transform: scale(1.35);
+}
+
+.inspector-outline {
+  position: absolute;
+  /* Never past the side of the page, which would make it scroll */
+  inset: -4px max(-4px, 0px - var(--right)) -4px max(-4px, 0px - var(--left));
+  border: 2px solid rgb(var(--accent));
+  border-radius: 6px;
+}
+
+@media (min-width: 64rem) {
+  .inspector-panel {
+    top: 0;
+    left: auto;
+    width: var(--inspector-width);
+    height: auto;
+    border-top: 0;
+    border-left: 1px solid rgb(var(--line));
+    box-shadow: none;
+  }
+
+  html[data-inspector] {
+    scroll-padding-bottom: 0;
+  }
+
+  html[data-inspector] body {
+    padding-right: var(--inspector-width);
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-pin {
+    transition: none;
+  }
+}

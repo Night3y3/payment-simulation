@@ -12,9 +12,11 @@
   "scripts": {
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run"
+    "test": "bun --bun vitest run"
   },
   "dependencies": {
+    "@repo/db": "*",
+    "@repo/trace": "*",
     "@repo/ui": "*",
     "bcrypt": "^6.0.0",
     "next": "^16.5.3",

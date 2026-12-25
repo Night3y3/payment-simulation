@@ -7,6 +7,7 @@
     "BANK_JWT_SECRET",
     "BANK_WEBHOOK_SECRET",
     "DATABASE_URL",
+    "INSPECTOR",
     "MERCHANT_APP_URL",
     "MERCHANT_AUTH_SECRET",
     "NODE_ENV",
@@ -15,26 +16,22 @@
     "USER_AUTH_SECRET",
     "WALLET_WEBHOOK_URL"
   ],
-  "globalPassThroughEnv": ["PRISMA_SCHEMA_ENGINE_BINARY"],
   "tasks": {
-    "generate": {
-      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
-      "outputs": ["generated/**"]
-    },
     "build": {
-      "dependsOn": ["^generate", "^build"],
+      "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "typecheck": {
-      "dependsOn": ["generate", "^generate"]
+      "dependsOn": ["transit"]
     },
     "lint": {},
     "test": {
-      "dependsOn": ["generate", "^generate"],
       "cache": false
     },
     "dev": {
-      "dependsOn": ["^generate"],
       "cache": false,
       "persistent": true
     },

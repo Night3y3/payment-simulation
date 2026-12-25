@@ -1,0 +1,24 @@
+{
+  "name": "@repo/trace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/trace.ts",
+    "./sql": "./src/sql.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "bun --bun vitest run"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/node": "^22.5.1",
+    "eslint": "^9.8.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

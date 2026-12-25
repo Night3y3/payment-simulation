@@ -19,6 +19,11 @@ const localPath = (target: string | null) => {
   return url.origin === origin ? `${url.pathname}${url.search}` : "/";
 };
 
+const errorMessages = (label: string): Record<string, string> => ({
+  CredentialsSignin: `${label} or password is incorrect`,
+  [TOO_MANY_ATTEMPTS]: "Too many attempts. Wait a minute and try again.",
+});
+
 export const SignInForm = ({ identifier }: SignInFormProps) => {
   const params = useSearchParams();
 
@@ -35,9 +40,8 @@ export const SignInForm = ({ identifier }: SignInFormProps) => {
         }
         return {
           error:
-            result?.error === TOO_MANY_ATTEMPTS
-              ? "Too many attempts. Wait a minute and try again."
-              : `${identifier.label} or password is incorrect`,
+            errorMessages(identifier.label)[result?.error ?? ""] ??
+            "Something went wrong. Try again.",
         };
       }}
     >

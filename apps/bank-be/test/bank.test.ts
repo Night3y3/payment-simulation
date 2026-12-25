@@ -1,11 +1,17 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { text } from "node:stream/consumers";
-import { db } from "@repo/db/client";
+import { db, requireRow } from "@repo/db/client";
+import {
+  bankPayments,
+  mailboxMessages,
+  webhookDeliveries,
+} from "@repo/db/schema";
 import {
   SIGNATURE_HEADER,
   verifyWebhook,
 } from "@repo/shared/webhook-signature";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
@@ -35,14 +41,15 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.webhookDelivery.deleteMany();
+  await db.delete(webhookDeliveries);
+  await db.delete(bankPayments);
   received.length = 0;
   responseStatus = 200;
 });
 
 afterAll(async () => {
   receiver.close();
-  await db.$disconnect();
+  await db.$client.end();
 });
 
 const signUp = async () => {
@@ -56,9 +63,12 @@ const signUp = async () => {
       password,
     })
     .expect(201);
-  const { link } = await db.mailboxMessage.findFirstOrThrow({
-    where: { recipient: email },
-  });
+  const { link } = requireRow(
+    await db
+      .select()
+      .from(mailboxMessages)
+      .where(eq(mailboxMessages.recipient, email)),
+  );
   return { email, token: new URL(link).searchParams.get("token") };
 };
 
@@ -81,8 +91,9 @@ const openPayment = async (amount = 1000) => {
   return body.id as string;
 };
 
-const events = async () =>
-  (await db.webhookDelivery.findMany()).map(({ payload }) => payload);
+const deliveries = () => db.select().from(webhookDeliveries);
+
+const events = async () => (await deliveries()).map(({ payload }) => payload);
 
 describe("accounts", () => {
   it("requires verification before sign in", async () => {
@@ -204,10 +215,10 @@ describe("payments", () => {
   it("expires when nobody approves it", async () => {
     const agent = await signIn();
     const id = await openPayment();
-    await db.bankPayment.update({
-      where: { id },
-      data: { expiresAt: new Date(0) },
-    });
+    await db
+      .update(bankPayments)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(bankPayments.id, id));
     await agent.post(`/api/payments/${id}/approve`).expect(409);
     await expirePayments();
     expect(await events()).toMatchObject([
@@ -258,7 +269,7 @@ describe("outbox", () => {
     expect(received).toHaveLength(1);
     const [{ body, signature }] = received as [(typeof received)[number]];
     expect(verifyWebhook(config.webhookSecret, body, signature)).toBe(true);
-    const [delivery] = await db.webhookDelivery.findMany();
+    const [delivery] = await deliveries();
     expect(delivery?.status).toBe("Delivered");
   });
 
@@ -267,7 +278,7 @@ describe("outbox", () => {
     await enqueue();
     await deliverDueEvents();
 
-    const [delivery] = await db.webhookDelivery.findMany();
+    const [delivery] = await deliveries();
     expect(delivery).toMatchObject({
       status: "Pending",
       attempts: 1,
@@ -279,9 +290,9 @@ describe("outbox", () => {
   it("gives up after the last attempt and revives on resubmission", async () => {
     responseStatus = 503;
     await enqueue();
-    await db.webhookDelivery.updateMany({ data: { attempts: 9 } });
+    await db.update(webhookDeliveries).set({ attempts: 9 });
     await deliverDueEvents();
-    const [dead] = await db.webhookDelivery.findMany();
+    const [dead] = await deliveries();
     expect(dead?.status).toBe("Dead");
 
     await gateway("payouts", {
@@ -289,7 +300,7 @@ describe("outbox", () => {
       accountNumber: "000000000000",
       amount: 700,
     }).expect(202);
-    const [revived] = await db.webhookDelivery.findMany();
+    const [revived] = await deliveries();
     expect(revived?.status).toBe("Pending");
   });
 
@@ -297,7 +308,7 @@ describe("outbox", () => {
     const agent = await signIn();
     const id = await openPayment();
     await agent.post(`/api/payments/${id}/approve`).expect(200);
-    await db.webhookDelivery.updateMany({ data: { status: "Dead" } });
+    await db.update(webhookDeliveries).set({ status: "Dead" });
 
     await gateway(`payments/${id}/resend-events`, {}).expect(202);
     await deliverDueEvents();

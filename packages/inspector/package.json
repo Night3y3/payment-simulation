@@ -1,0 +1,50 @@
+{
+  "name": "@repo/inspector",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./guide": "./src/guide.ts",
+    "./inspector": "./src/inspector.tsx",
+    "./server/background": "./src/server/background.ts",
+    "./server/express": "./src/server/express.ts",
+    "./server/next": "./src/server/next.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "bun --bun vitest run"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.5.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.8.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "express": "^5.1.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@repo/db": "*",
+    "@repo/shared": "*",
+    "@repo/trace": "*",
+    "@repo/ui": "*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
+  }
+}

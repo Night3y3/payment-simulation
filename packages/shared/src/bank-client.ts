@@ -1,3 +1,4 @@
+import { traced, traceHeaders } from "@repo/trace";
 import {
   paymentCreatedSchema,
   type CreatePayment,
@@ -13,19 +14,24 @@ export const createBankClient = (baseUrl: string, apiKey: string) => {
       headers: {
         authorization: `Bearer ${apiKey}`,
         "content-type": "application/json",
+        ...traceHeaders(),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
   return {
-    createPayment: async (payment: CreatePayment) => {
-      const response = await post("payments", payment);
-      if (!response.ok) {
-        throw new Error(`Bank answered with HTTP ${response.status}`);
-      }
-      return paymentCreatedSchema.parse(await response.json());
-    },
+    createPayment: traced(
+      "bank.createPayment",
+      "Asks the bank for a payment over HTTP",
+      async (payment: CreatePayment) => {
+        const response = await post("payments", payment);
+        if (!response.ok) {
+          throw new Error(`Bank answered with HTTP ${response.status}`);
+        }
+        return paymentCreatedSchema.parse(await response.json());
+      },
+    ),
 
     resendPaymentEvents: async (id: string) => {
       const response = await post(`payments/${id}/resend-events`, {});
@@ -34,12 +40,16 @@ export const createBankClient = (baseUrl: string, apiKey: string) => {
       }
     },
 
-    submitPayout: async (payout: CreatePayout) => {
-      const response = await post("payouts", payout);
-      if (response.ok) return "accepted";
-      if (response.status === 400) return "rejected";
-      throw new Error(`Bank answered with HTTP ${response.status}`);
-    },
+    submitPayout: traced(
+      "bank.submitPayout",
+      "Asks the bank for a payout over HTTP",
+      async (payout: CreatePayout) => {
+        const response = await post("payouts", payout);
+        if (response.ok) return "accepted";
+        if (response.status === 400) return "rejected";
+        throw new Error(`Bank answered with HTTP ${response.status}`);
+      },
+    ),
   };
 };
 

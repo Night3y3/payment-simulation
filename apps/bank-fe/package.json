@@ -4,14 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "start": "vite preview",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "start": "bun --bun vite preview",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.2.0",
+    "@repo/inspector": "*",
     "@repo/shared": "*",
     "@repo/ui": "*",
     "react": "^19.3.1",

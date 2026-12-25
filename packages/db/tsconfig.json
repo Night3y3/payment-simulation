@@ -1,4 +1,4 @@
 {
   "extends": "@repo/typescript-config/base.json",
-  "include": ["src", "prisma", "prisma.config.ts"]
+  "include": ["src", "test", "scripts", "*.config.ts"]
 }
