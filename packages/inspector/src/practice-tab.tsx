@@ -5,14 +5,16 @@ import {
   stopPractice,
   usePractice,
 } from "@repo/practice/practice";
-import type { Owner, Table } from "@repo/practice/types";
+import type { Owner, RunResult, Table } from "@repo/practice/types";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { addToDraft, getDraft, keepDraft, onNewDraft, setDraft } from "./draft";
 import { explainError } from "./explain-error";
 import { Missions, MissionVerdict, useMissions } from "./missions";
-import { ResultTable } from "./result-table";
+import { ResultTable, summarize } from "./result-table";
 import type { SqlEditorHandle } from "./sql-editor";
+import { TableBrowser } from "./table-browser";
 import { type Outcome, useWorkspace } from "./use-workspace";
 
 const SqlEditor = lazy(async () => ({
@@ -38,9 +40,6 @@ const STARTERS = {
   bank: FIRST_BANK_SQL,
 };
 
-// Kept outside the component, so switching tabs does not lose what was written
-let draft: string | undefined;
-
 const Start = ({
   notice,
   isLoading,
@@ -64,7 +63,7 @@ const Start = ({
       </Button>
       <p className="mt-3 text-sm text-muted">
         A refresh wipes everything you change. Fetch the real data to start
-        again.
+        again.{getDraft()?.text && " Your query is waiting in the editor."}
       </p>
     </div>
   </div>
@@ -110,23 +109,30 @@ const PracticeWorkspace = ({
   const { tables } = connection;
   const editor = useRef<SqlEditorHandle>(null);
   const [workspace, update] = useWorkspace(connection);
-  const { outcome } = workspace;
+  const { outcome, progress } = workspace;
   const missions = useMissions({
     owner,
     workspace,
     onChange: update,
-    onWrite: (sql) => editor.current?.setSql(sql),
+    onWrite: (text) => setDraft({ text }),
   });
   const [isRunning, setIsRunning] = useState(false);
   const schema = useMemo(() => toSchema(tables), [tables]);
 
+  useEffect(() => onNewDraft((draft) => editor.current?.setDraft(draft)), []);
+
   const runEditor = async () => {
-    const { text = "", from = 0 } = editor.current?.getSql() ?? {};
-    if (!text.trim() || isRunning) return;
+    if (!editor.current || isRunning) return;
+    const { text, ...position } = editor.current.getSql();
+    if (!text.trim()) return;
     setIsRunning(true);
     const result = await run(text);
     setIsRunning(false);
-    if (result) update({ outcome: { result, sql: text, from } });
+    if (!result) return;
+    update({
+      outcome: { result, sql: text, ...position },
+      progress: progress && { ...progress, feedback: [] },
+    });
   };
 
   return (
@@ -136,24 +142,25 @@ const PracticeWorkspace = ({
         <Suspense fallback={<div className="h-[11.375rem]" />}>
           <SqlEditor
             ref={editor}
-            initialSql={draft ?? STARTERS[owner.app]}
+            initialDraft={getDraft() ?? { text: STARTERS[owner.app] }}
             tables={schema}
-            onChange={(text) => {
-              draft = text;
-            }}
+            onChange={keepDraft}
             onRun={runEditor}
           />
           <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2">
             <p className="text-sm text-muted">
               Select a part to run only that. Ctrl or ⌘ Enter runs it.
             </p>
-            <Button onClick={runEditor} disabled={isRunning}>
+            <Button onClick={runEditor} aria-disabled={isRunning}>
               {isRunning ? "Running…" : "Run"}
             </Button>
           </div>
         </Suspense>
       </div>
-      <div aria-live="polite" className="px-5 py-5">
+      <p aria-live="polite" className="sr-only">
+        {outcome && announce(outcome.result)}
+      </p>
+      <div className="px-5 py-5">
         {outcome && (
           <RunOutcome
             {...outcome}
@@ -163,14 +170,21 @@ const PracticeWorkspace = ({
         )}
       </div>
       <MissionVerdict {...missions} />
+      <TableBrowser tables={tables} onPick={addToDraft} />
     </>
   );
 };
+
+const announce = (result: RunResult) =>
+  result.ok
+    ? result.statements.map(summarize).join(", ")
+    : result.error.message;
 
 const RunOutcome = ({
   result,
   sql,
   from,
+  firstLine,
   tables,
   onLocate,
 }: Outcome & { tables: Table[]; onLocate: (position: number) => void }) => {
@@ -182,14 +196,16 @@ const RunOutcome = ({
         <p className="break-words font-medium text-negative">{message}</p>
         {advice && <p className="mt-1">{advice}</p>}
         <p className="mt-1 text-sm text-muted">
-          Nothing was changed.{" "}
-          {position !== undefined && (
+          {result.wasSaved
+            ? "What you committed before the error was kept. The rest was undone."
+            : "Nothing was changed."}{" "}
+          {line !== undefined && position !== undefined && (
             <button
               type="button"
               onClick={() => onLocate(from + position - 1)}
               className="font-medium text-accent underline"
             >
-              Go to line {line}
+              Go to line {firstLine + line - 1}
             </button>
           )}
         </p>

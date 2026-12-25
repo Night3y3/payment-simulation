@@ -1,6 +1,7 @@
 import {
   checkMission,
   describeOwner,
+  leaveMission,
   type Level,
   type Mission,
   missions,
@@ -11,7 +12,8 @@ import { run } from "@repo/practice/practice";
 import type { Owner } from "@repo/practice/types";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Chevron } from "./chevron";
 import { readSolved, saveSolved } from "./solved-missions";
 import type { MissionProgress, Workspace } from "./use-workspace";
 
@@ -19,6 +21,10 @@ const LEVELS: Level[] = ["Read", "Report", "Move money", "Fix an incident"];
 
 const CANNOT_START =
   "Your copy has changed too much to start this. Fetch the real data first.";
+
+const STORY_ID = "mission-story";
+const VERDICT_ID = "mission-verdict";
+const TOGGLE_ID = "missions-toggle";
 
 const linkClass =
   "rounded px-2 py-1 font-medium text-accent hover:bg-accent-soft disabled:opacity-50 disabled:hover:bg-transparent";
@@ -85,8 +91,10 @@ const MissionStory = ({
   const answer = solutionFor(mission, owner);
   return (
     <article
+      id={STORY_ID}
+      tabIndex={-1}
       aria-label={title}
-      className="space-y-3 border-t border-line px-3 pb-3 pt-3"
+      className="scroll-mt-24 space-y-3 border-t border-line px-3 pb-3 pt-3"
     >
       <div>
         <p className="text-sm text-muted">{level}</p>
@@ -162,6 +170,14 @@ export const useMissions = ({
   const [isListOpen, setIsListOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [target, setTarget] = useState<{ id: string }>();
+
+  // The button that was pressed is gone, so the keyboard and the eye go to what replaced it
+  useEffect(() => {
+    const element = target && document.getElementById(target.id);
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: "start" });
+  }, [target]);
 
   const start = async (mission: Mission) => {
     setIsBusy(true);
@@ -170,7 +186,7 @@ export const useMissions = ({
     setError(isStarted ? undefined : CANNOT_START);
     if (!isStarted) return;
     setIsListOpen(false);
-    onWrite("");
+    if (mission.id !== progress?.mission.id) onWrite("");
     onChange({
       outcome: undefined,
       progress: {
@@ -181,11 +197,18 @@ export const useMissions = ({
         feedback: [],
       },
     });
+    setTarget({ id: STORY_ID });
+  };
+  const leave = async () => {
+    await leaveMission(run);
+    onChange({ outcome: undefined, progress: undefined });
+    setTarget({ id: TOGGLE_ID });
   };
   const check = async () => {
-    if (!progress) return;
+    if (!progress || isBusy) return;
     setIsBusy(true);
     const { mission } = progress;
+    onChange({ progress: { ...progress, feedback: [] } });
     const { passed, feedback } = await checkMission(
       run,
       mission,
@@ -200,7 +223,9 @@ export const useMissions = ({
         feedback: passed ? [] : feedback,
       },
     });
-    if (passed) setSolved(saveSolved(mission.id));
+    if (!passed) return;
+    setSolved(saveSolved(mission.id));
+    setTarget({ id: VERDICT_ID });
   };
 
   return {
@@ -213,6 +238,7 @@ export const useMissions = ({
     isListOpen,
     setIsListOpen,
     start,
+    leave,
     check,
     onChange,
     onWrite,
@@ -231,6 +257,7 @@ export const Missions = ({
   isListOpen,
   setIsListOpen,
   start,
+  leave,
   onChange,
   onWrite,
 }: MissionsProps) => (
@@ -241,14 +268,12 @@ export const Missions = ({
     <div className="flex items-center justify-between gap-3">
       <button
         type="button"
+        id={TOGGLE_ID}
         aria-expanded={isListOpen}
         onClick={() => setIsListOpen(!isListOpen)}
-        className="flex flex-1 items-center gap-3 px-3 py-2.5 text-left"
+        className="flex flex-1 items-start gap-3 px-3 py-2.5 text-left"
       >
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 border-b-2 border-r-2 border-muted transition-transform motion-reduce:transition-none ${isListOpen ? "rotate-45" : "-rotate-45"}`}
-        />
+        <Chevron isOpen={isListOpen} />
         <span className="font-semibold">Missions</span>
         <span className="text-sm text-muted">
           {list.filter(({ id }) => solved.includes(id)).length} of {list.length}{" "}
@@ -258,7 +283,7 @@ export const Missions = ({
       {progress && !isListOpen && (
         <button
           type="button"
-          onClick={() => onChange({ progress: undefined })}
+          onClick={leave}
           className={`mr-1 text-sm ${linkClass}`}
         >
           Leave mission
@@ -301,8 +326,10 @@ export const MissionVerdict = ({
   const next = list[list.indexOf(mission) + 1];
   return (
     <section
+      id={VERDICT_ID}
+      tabIndex={-1}
       aria-label="Your answer"
-      className="mx-5 mb-5 space-y-3 border-t border-line pt-4"
+      className="scroll-mt-24 mx-5 mb-5 space-y-3 border-t border-line pt-4"
     >
       <div aria-live="polite" className="space-y-3">
         {feedback.map((line) => (
@@ -322,7 +349,7 @@ export const MissionVerdict = ({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {!isSolved && (
-          <Button onClick={check} disabled={isBusy}>
+          <Button onClick={check} aria-disabled={isBusy}>
             Check my answer
           </Button>
         )}

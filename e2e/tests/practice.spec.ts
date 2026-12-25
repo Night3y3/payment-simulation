@@ -36,7 +36,9 @@ test("SQL runs on a copy that a refresh wipes", async ({ page }) => {
     `INSERT INTO "User" ("name", "number", "password")
     VALUES ('Practice friend', '1', 'x')`,
   );
-  await expect(panel(page).getByText("1 row added")).toBeVisible();
+  await expect(
+    panel(page).getByRole("heading", { name: "1 row added" }),
+  ).toBeVisible();
   await runSql(page, `SELECT "name" FROM "User" ORDER BY "id"`);
   await expect(panel(page).getByRole("cell")).toHaveText([
     "Asha",
@@ -54,7 +56,9 @@ test("asks before dropping changes", async ({ page }) => {
   await createWallet(page, "Asha");
   await startPractice(page);
   await runSql(page, `UPDATE "User" SET "name" = 'Changed'`);
-  await expect(panel(page).getByText("1 row changed")).toBeVisible();
+  await expect(
+    panel(page).getByRole("heading", { name: "1 row changed" }),
+  ).toBeVisible();
   await panel(page).getByRole("button", { name: "Fetch real data" }).click();
   await panel(page).getByRole("button", { name: "Drop my changes" }).click();
   await runSql(page, `SELECT "name" FROM "User"`);
@@ -138,6 +142,11 @@ test("keeps the page when the copy cannot be read", async ({ page }) => {
     panel(page).getByText("The page could not read your copy"),
   ).toBeVisible();
   await expect(balance(page)).toContainText("₹0.00");
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(
+    panel(page).getByText("The page could not read your copy"),
+  ).toBeHidden();
+  await page.getByRole("link", { name: "Overview" }).click();
   await runSql(
     page,
     `INSERT INTO "Balance" ("userId", "amount", "locked")
@@ -174,5 +183,53 @@ test("merchant and bank pages follow their copies", async ({ page }) => {
   ).toBeVisible();
   await expect(
     panel(page).getByRole("button", { name: "Fetch real data" }),
+  ).toBeVisible();
+});
+
+test("says what was kept when an error follows a COMMIT", async ({ page }) => {
+  await createWallet(page, "Asha");
+  await startPractice(page);
+  await runSql(
+    page,
+    `BEGIN; UPDATE "Balance" SET "amount" = 900; COMMIT;
+    SELECT nope`,
+  );
+  await expect(
+    panel(page).getByText("What you committed before the error was kept"),
+  ).toBeVisible();
+  await expect(
+    panel(page).getByRole("button", { name: "Go to line 2" }),
+  ).toBeVisible();
+  await expect(balance(page)).toContainText("₹9.00");
+  await panel(page).getByRole("button", { name: "Stop practising" }).click();
+  await expect(
+    panel(page).getByRole("button", { name: "Drop my changes" }),
+  ).toBeVisible();
+});
+
+test("signing out while the copy loads does not bring it back", async ({
+  page,
+}) => {
+  await createBankAccount(page);
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await panel(page).getByRole("tab", { name: "Practice" }).click();
+  const start = panel(page).getByRole("button", { name: "Fetch real data" });
+  await start.click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(start).toBeEnabled();
+  await page.waitForTimeout(5_000);
+  await expect(start).toBeVisible();
+});
+
+test("suggests table names while typing", async ({ page }) => {
+  await createWallet(page, "Asha");
+  await startPractice(page);
+  const editor = panel(page).getByRole("textbox", { name: "SQL" });
+  await editor.fill("");
+  await editor.pressSequentially("SELECT * FROM Ledg");
+  await page.getByRole("option", { name: "LedgerEntry" }).click();
+  await panel(page).getByRole("button", { name: "Run", exact: true }).click();
+  await expect(
+    panel(page).getByRole("heading", { name: /rows?$/ }),
   ).toBeVisible();
 });

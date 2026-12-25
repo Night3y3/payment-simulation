@@ -5,6 +5,7 @@ import { useState } from "react";
 export interface Outcome extends Attempt {
   /** Where the SQL starts in the editor, which matters when only a part ran */
   from: number;
+  firstLine: number;
 }
 
 export interface MissionProgress {

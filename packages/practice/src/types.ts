@@ -12,10 +12,20 @@ export interface Snapshot {
   tables: { name: string; rows: object[] }[];
 }
 
+export interface Column {
+  name: string;
+  type: string;
+  isKey?: boolean;
+  /** The column it links to, like "User.id" */
+  references?: string | null;
+  /** The only values an enum column accepts */
+  values?: string[] | null;
+}
+
 export interface Table {
   schema: string;
   name: string;
-  columns: { name: string; type: string }[];
+  columns: Column[];
 }
 
 export type Cell = string | number | boolean | null;
@@ -34,12 +44,16 @@ export interface SqlError {
   position?: number;
 }
 
-export type RunResult =
+export type RunResult = {
+  /** Something was committed. That can also happen before an error */
+  wasSaved: boolean;
+  durationMs: number;
+} & (
   | {
       ok: true;
       statements: StatementResult[];
       /** A transaction was left open, so it was rolled back */
       wasUndone: boolean;
-      durationMs: number;
     }
-  | { ok: false; error: SqlError; durationMs: number };
+  | { ok: false; error: SqlError }
+);

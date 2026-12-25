@@ -1,9 +1,7 @@
 import type { SqlError, Table } from "@repo/practice/types";
+import { quoteTable } from "./table-sql";
 
 const MISSING = /^(?:relation|column) "?([^"]+)"? does not exist/;
-
-const quoteTable = ({ schema, name }: Table) =>
-  schema === "public" ? `"${name}"` : `${schema}."${name}"`;
 
 /** The most common slip here: Postgres reads names without quotes as lower case */
 const suggestName = (message: string, tables: Table[]) => {

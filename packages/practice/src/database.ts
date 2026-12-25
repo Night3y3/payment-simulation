@@ -92,24 +92,49 @@ const toSqlError = (error: unknown) => {
   return { message, hint, position: position ? Number(position) : undefined };
 };
 
+/** Every transaction that writes gets the next number, so this marks a point in time */
+const nextTransaction = async (database: PGlite) => {
+  const { rows } = await database.query<{ id: string }>(
+    "SELECT pg_current_xact_id()::text AS id",
+  );
+  return Number(rows[0]?.id);
+};
+
+const wasSavedSince = async (database: PGlite, start: number) => {
+  const { rows } = await database.query<{ saved: boolean }>(
+    `SELECT EXISTS (
+      SELECT FROM generate_series($1::bigint, $2::bigint) AS id
+      WHERE pg_xact_status(id::text::xid8) = 'committed'
+    ) AS saved`,
+    [start + 1, (await nextTransaction(database)) - 1],
+  );
+  return rows[0]?.saved ?? false;
+};
+
 export const runSql = async (
   database: PGlite,
   sql: string,
 ): Promise<RunResult> => {
+  const start = await nextTransaction(database);
   const startedAt = performance.now();
-  const elapsed = () => Math.round((performance.now() - startedAt) * 10) / 10;
+  const finish = async () => {
+    const durationMs = Math.round((performance.now() - startedAt) * 10) / 10;
+    const wasUndone = await endTransaction(database);
+    return {
+      durationMs,
+      wasUndone,
+      wasSaved: await wasSavedSince(database, start),
+    };
+  };
   try {
     const results = await database.exec(sql, { rowMode: "array" });
-    const durationMs = elapsed();
     return {
       ok: true,
       statements: results.map(toStatement),
-      wasUndone: await endTransaction(database),
-      durationMs,
+      ...(await finish()),
     };
   } catch (error) {
-    const durationMs = elapsed();
-    await endTransaction(database);
-    return { ok: false, error: toSqlError(error), durationMs };
+    const { durationMs, wasSaved } = await finish();
+    return { ok: false, error: toSqlError(error), durationMs, wasSaved };
   }
 };

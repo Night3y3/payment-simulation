@@ -4,6 +4,7 @@ import {
   balances,
   bankCustomers,
   merchants,
+  onRampTransactions,
   p2pTransfers,
   paymentRequests,
   users,
@@ -56,6 +57,14 @@ it("gives a wallet its own rows, and only names of other people", async () => {
     toUserId: bilal.id,
     amount: 5,
     timestamp: new Date(),
+  });
+  await db.insert(onRampTransactions).values({
+    userId: asha.id,
+    token: `old-token-${asha.id}`,
+    provider: "Old bank",
+    amount: 5,
+    status: "Success",
+    startTime: new Date(),
   });
   await db.insert(paymentRequests).values({
     merchantId: shop.id,

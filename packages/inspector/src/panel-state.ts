@@ -5,6 +5,8 @@ export type Tab = "guide" | "sql" | "flow" | "practice";
 const COOKIE = "paysim-inspector";
 const TABS: readonly Tab[] = ["guide", "sql", "flow", "practice"];
 
+export const tabId = (tab: Tab) => `inspector-tab-${tab}`;
+
 const listeners = new Set<() => void>();
 
 const readTab = (): Tab | undefined => {

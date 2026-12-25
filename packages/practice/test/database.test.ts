@@ -77,6 +77,18 @@ it("undoes everything in a run when one statement fails", async () => {
   expect(await rowsOf(`SELECT "amount" FROM "Balance"`)).toEqual([[500]]);
 });
 
+it.each([
+  [`BEGIN; CHANGE; COMMIT; SELECT nope`, true],
+  [`BEGIN; CHANGE; COMMIT; BEGIN; SELECT 1`, true],
+  [`WITH x AS (CHANGE RETURNING *) SELECT * FROM x`, true],
+  [`BEGIN; CHANGE; SELECT nope`, false],
+  [`BEGIN; CHANGE; ROLLBACK`, false],
+  [`SELECT * FROM "User"; SHOW ALL`, false],
+])("knows whether something was saved: %s", async (sql, wasSaved) => {
+  const change = `UPDATE "User" SET "name" = 'Changed' WHERE "id" = 8`;
+  expect(await run(sql.replace("CHANGE", change))).toMatchObject({ wasSaved });
+});
+
 it("keeps the checks of the real tables", async () => {
   const result = await run(`UPDATE "Balance" SET "amount" = -1`);
   expect(!result.ok && result.error.message).toContain("Balance_non_negative");

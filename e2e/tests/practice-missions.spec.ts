@@ -63,3 +63,36 @@ test("moving money in a mission shows on the page", async ({ page }) => {
   await check(page);
   await expect(verdict(page).getByText("Solved. That is")).toBeVisible();
 });
+
+test("a phone shows the story first, and keeps what was written", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startMission(page, "Where did the money go?");
+  const story = missions(page).getByRole("article");
+  await expect(story).toBeFocused();
+  await expect(story.getByRole("heading")).toBeInViewport();
+
+  const editor = page.getByRole("textbox", { name: "SQL" });
+  await editor.fill("SELECT 42");
+  await verdict(page).getByRole("button", { name: "Start over" }).click();
+  await expect(story).toBeFocused();
+  await expect(editor).toHaveText("SELECT 42");
+
+  await page.getByRole("button", { name: /^Tables/ }).click();
+  await page.getByRole("button", { name: /^User/ }).click();
+  await page.getByRole("button", { name: "See rows" }).click();
+  await expect(editor).toContainText("SELECT 42");
+  await runEditor(page);
+  await expect(
+    page.getByRole("columnheader", { name: "number" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "42", exact: true }),
+  ).toBeHidden();
+
+  await press(page, "Leave mission");
+  await expect(
+    missions(page).getByRole("button", { name: /^Missions/ }),
+  ).toBeFocused();
+});

@@ -1,16 +1,35 @@
 import { formatPaise } from "@repo/shared/money";
 import type { QueryParam, QuerySpan } from "@repo/trace/types";
 import { useMemo, useState } from "react";
+import { MONEY_COLUMNS } from "./columns";
 import { describeQuery, describeRows } from "./describe-query";
+import { tryInPractice } from "./draft";
 import { fillParams, formatSql, type SqlPart, toText } from "./format-sql";
 
 export type SqlView = "skeleton" | "actual";
 
-const MONEY = new Set(["amount", "balance", "balanceAfter", "locked"]);
 const COPIED_MS = 1_500;
 
 const explain = ({ name, value }: QueryParam) =>
-  MONEY.has(name) && typeof value === "number" ? formatPaise(value) : undefined;
+  MONEY_COLUMNS.has(name) && typeof value === "number"
+    ? formatPaise(value)
+    : undefined;
+
+const CardButton = ({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="-my-1 whitespace-nowrap rounded px-2 py-1 text-sm font-medium text-accent hover:bg-accent-soft"
+  >
+    {label}
+  </button>
+);
 
 const CopyButton = ({ text }: { text: string }) => {
   const [label, setLabel] = useState("Copy");
@@ -23,15 +42,7 @@ const CopyButton = ({ text }: { text: string }) => {
     }
     window.setTimeout(() => setLabel("Copy"), COPIED_MS);
   };
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className="-my-1 rounded px-2 py-1 text-sm font-medium text-accent hover:bg-accent-soft"
-    >
-      {label}
-    </button>
-  );
+  return <CardButton label={label} onClick={copy} />;
 };
 
 interface QueryCardProps {
@@ -42,10 +53,11 @@ interface QueryCardProps {
 export const QueryCard = ({ query, view }: QueryCardProps) => {
   const { sql, params, durationMs, error } = query;
   const [active, setActive] = useState<number>();
-  const parts = useMemo(() => {
+  const { skeleton, actual } = useMemo(() => {
     const skeleton = formatSql(sql);
-    return view === "actual" ? fillParams(skeleton, params) : skeleton;
-  }, [sql, params, view]);
+    return { skeleton, actual: fillParams(skeleton, params) };
+  }, [sql, params]);
+  const parts = view === "actual" ? actual : skeleton;
   const rows = describeRows(query);
 
   const point = (param: number | undefined) => ({
@@ -82,7 +94,13 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
             {[rows, `${durationMs} ms`].filter(Boolean).join(", ")}
           </span>
         </h4>
-        <CopyButton text={toText(parts)} />
+        <div className="flex shrink-0">
+          <CopyButton text={toText(parts)} />
+          <CardButton
+            label="Try it"
+            onClick={() => tryInPractice(`${toText(actual)};`)}
+          />
+        </div>
       </div>
       <pre className="mt-1.5 whitespace-pre-wrap break-words rounded border border-line bg-paper px-3 py-2.5 font-mono text-[0.8125rem] leading-relaxed">
         <code>{parts.map(renderPart)}</code>

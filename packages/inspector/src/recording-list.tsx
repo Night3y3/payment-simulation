@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { APP_NAMES } from "./app-names";
+import { Chevron } from "./chevron";
 import type { Recording, Recordings } from "./use-recordings";
 
 const KIND_NAMES: Record<Recording["kind"], string> = {
@@ -56,10 +57,7 @@ export const RecordingList = ({
                 onClick={() => setToggled({ ...toggled, [id]: !isOpen })}
                 className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-accent-soft/60"
               >
-                <span
-                  aria-hidden="true"
-                  className={`mt-2 h-2 w-2 shrink-0 border-b-2 border-r-2 border-muted transition-transform motion-reduce:transition-none ${isOpen ? "rotate-45" : "-rotate-45"}`}
-                />
+                <Chevron isOpen={isOpen} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">
                     {kind === "page" ? `Opened ${root.name}` : root.name}
