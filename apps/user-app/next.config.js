@@ -6,6 +6,7 @@ module.exports = {
     "@repo/auth",
     "@repo/db",
     "@repo/inspector",
+    "@repo/practice",
     "@repo/shared",
     "@repo/trace",
     "@repo/ui",

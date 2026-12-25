@@ -1,0 +1,238 @@
+import {
+  fetchRealData,
+  run,
+  stopPractice,
+  usePractice,
+} from "@repo/practice/practice";
+import type { RunResult, Table } from "@repo/practice/types";
+import { Button } from "@repo/ui/button";
+import { Notice } from "@repo/ui/notice";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { explainError } from "./explain-error";
+import { ResultTable } from "./result-table";
+import type { SqlEditorHandle } from "./sql-editor";
+
+const SqlEditor = lazy(async () => ({
+  default: (await import("./sql-editor")).SqlEditor,
+}));
+
+const FIRST_SQL = `SELECT "type", "amount", "createdAt"
+FROM "LedgerEntry"
+ORDER BY "id" DESC
+LIMIT 5;`;
+const FIRST_BANK_SQL = `SELECT "description", "amount", "createdAt"
+FROM bank."BankEntry"
+ORDER BY "id" DESC
+LIMIT 5;`;
+const FIRST_MERCHANT_SQL = `SELECT "description", "amount", "status"
+FROM "PaymentRequest"
+ORDER BY "createdAt" DESC
+LIMIT 5;`;
+
+const STARTERS = {
+  wallet: FIRST_SQL,
+  merchant: FIRST_MERCHANT_SQL,
+  bank: FIRST_BANK_SQL,
+};
+
+// Kept outside the component, so switching tabs does not lose what was written
+let draft: string | undefined;
+
+const Start = ({
+  notice,
+  isLoading,
+}: {
+  notice?: string;
+  isLoading: boolean;
+}) => (
+  <div className="space-y-5 px-5 py-5">
+    <div>
+      <h3 className="text-xl font-semibold">Practise SQL on your own data</h3>
+      <p className="mt-1 text-muted">
+        You get a private copy of your rows, in a Postgres that runs in this
+        browser tab. Change anything. The real database never sees it.
+      </p>
+    </div>
+    {notice && <Notice tone="negative">{notice}</Notice>}
+    <div>
+      <Button onClick={fetchRealData} disabled={isLoading}>
+        {isLoading ? "Fetching your data…" : "Fetch real data"}
+      </Button>
+      <p className="mt-3 text-sm text-muted">
+        A refresh wipes everything you change. Fetch the real data to start
+        again.
+      </p>
+    </div>
+  </div>
+);
+
+const DropButton = ({
+  label,
+  hasChanges,
+  onClick,
+}: {
+  label: string;
+  hasChanges: boolean;
+  onClick: () => void;
+}) => {
+  const [isAsking, setIsAsking] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => (hasChanges && !isAsking ? setIsAsking(true) : onClick())}
+      onBlur={() => setIsAsking(false)}
+      className={`rounded px-2 py-1 font-medium ${isAsking ? "bg-negative text-surface" : "text-accent hover:bg-accent-soft"}`}
+    >
+      {isAsking ? "Drop my changes" : label}
+    </button>
+  );
+};
+
+const toSchema = (tables: Table[]) =>
+  Object.fromEntries(
+    tables.map(({ schema, name, columns }) => [
+      schema === "public" ? name : `${schema}.${name}`,
+      columns.map((column) => column.name),
+    ]),
+  );
+
+interface Outcome {
+  result: RunResult;
+  sql: string;
+  /** Where the SQL starts in the editor, which matters when only a part ran */
+  from: number;
+}
+
+const Editor = ({ tables, starter }: { tables: Table[]; starter: string }) => {
+  const editor = useRef<SqlEditorHandle>(null);
+  const [outcome, setOutcome] = useState<Outcome>();
+  const [isRunning, setIsRunning] = useState(false);
+  const schema = useMemo(() => toSchema(tables), [tables]);
+
+  const runEditor = async () => {
+    const { text = "", from = 0 } = editor.current?.getSql() ?? {};
+    if (!text.trim() || isRunning) return;
+    setIsRunning(true);
+    const result = await run(text);
+    setIsRunning(false);
+    if (result) setOutcome({ result, sql: text, from });
+  };
+
+  return (
+    <>
+      <div className="mx-5 mt-4 rounded border border-line bg-surface focus-within:border-accent">
+        <Suspense fallback={<div className="h-[11.375rem]" />}>
+          <SqlEditor
+            ref={editor}
+            initialSql={draft ?? starter}
+            tables={schema}
+            onChange={(text) => {
+              draft = text;
+            }}
+            onRun={runEditor}
+          />
+          <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2">
+            <p className="text-sm text-muted">
+              Select a part to run only that. Ctrl or ⌘ Enter runs it.
+            </p>
+            <Button onClick={runEditor} disabled={isRunning}>
+              {isRunning ? "Running…" : "Run"}
+            </Button>
+          </div>
+        </Suspense>
+      </div>
+      <div aria-live="polite" className="px-5 py-5">
+        {outcome && (
+          <RunOutcome
+            {...outcome}
+            tables={tables}
+            onLocate={(position) => editor.current?.select(position)}
+          />
+        )}
+      </div>
+    </>
+  );
+};
+
+const RunOutcome = ({
+  result,
+  sql,
+  from,
+  tables,
+  onLocate,
+}: Outcome & { tables: Table[]; onLocate: (position: number) => void }) => {
+  if (!result.ok) {
+    const { message, advice, line } = explainError(result.error, sql, tables);
+    const { position } = result.error;
+    return (
+      <div className="border-l-4 border-negative pl-3">
+        <p className="break-words font-medium text-negative">{message}</p>
+        {advice && <p className="mt-1">{advice}</p>}
+        <p className="mt-1 text-sm text-muted">
+          Nothing was changed.{" "}
+          {position !== undefined && (
+            <button
+              type="button"
+              onClick={() => onLocate(from + position - 1)}
+              className="font-medium text-accent underline"
+            >
+              Go to line {line}
+            </button>
+          )}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      {result.wasUndone && (
+        <Notice tone="negative">
+          You started a transaction but did not end it, so it was rolled back.
+          Run it together with COMMIT to keep the change.
+        </Notice>
+      )}
+      {result.statements.length === 0 && (
+        <p className="text-muted">There was nothing to run.</p>
+      )}
+      {result.statements.map((statement, index) => (
+        <ResultTable key={index} {...statement} />
+      ))}
+      <p className="text-sm text-muted">Took {result.durationMs} ms</p>
+    </div>
+  );
+};
+
+export const PracticeTab = () => {
+  const practice = usePractice();
+  if (practice.status !== "ready") {
+    return (
+      <Start
+        isLoading={practice.status === "loading"}
+        notice={practice.status === "off" ? practice.notice : undefined}
+      />
+    );
+  }
+  const { connection, owner, hasChanges } = practice;
+  return (
+    <>
+      <div className="sticky top-0 z-10 flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-3 border-b border-line bg-surface px-5 py-2.5">
+        <p className="text-sm text-muted">
+          Your copy. A refresh wipes your changes.
+        </p>
+        <div className="-mx-2 flex gap-1">
+          <DropButton
+            label="Fetch real data"
+            hasChanges={hasChanges}
+            onClick={fetchRealData}
+          />
+          <DropButton
+            label="Stop practising"
+            hasChanges={hasChanges}
+            onClick={stopPractice}
+          />
+        </div>
+      </div>
+      <Editor tables={connection.tables} starter={STARTERS[owner.app]} />
+    </>
+  );
+};

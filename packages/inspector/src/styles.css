@@ -30,7 +30,8 @@
   font-weight: 600;
 }
 
-.inspector-launcher:hover {
+.inspector-launcher:hover,
+.inspector-launcher[data-practising="true"] {
   background: rgb(var(--accent));
 }
 
