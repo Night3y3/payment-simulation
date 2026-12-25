@@ -1,6 +1,9 @@
-export const Chevron = ({ isOpen }: { isOpen: boolean }) => (
-  <span
+import { ChevronRight } from "lucide-react";
+
+/** Turns with the collapsible trigger it sits in */
+export const Chevron = () => (
+  <ChevronRight
     aria-hidden="true"
-    className={`mt-2 h-2 w-2 shrink-0 border-b-2 border-r-2 border-muted transition-transform motion-reduce:transition-none ${isOpen ? "rotate-45" : "-rotate-45"}`}
+    className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90"
   />
 );

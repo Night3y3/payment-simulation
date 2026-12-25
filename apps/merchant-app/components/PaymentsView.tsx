@@ -6,6 +6,8 @@ import { usePracticeData } from "@repo/practice/practice";
 import { formatPaise } from "@repo/shared/money";
 import { ActionForm } from "@repo/ui/action-form";
 import { Balance } from "@repo/ui/balance";
+import { Badge, type BadgeVariant } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
 import { Field } from "@repo/ui/field";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
 import { requestPayment } from "../lib/actions";
@@ -30,11 +32,11 @@ interface PaymentsViewProps {
 // Practising can add a status that is not listed here
 const STATUS: Record<
   PaymentRequest["status"],
-  { label: string; className: string }
+  { label: string; variant: BadgeVariant }
 > = {
-  Open: { label: "Waiting for payment", className: "text-muted" },
-  Paid: { label: "Paid", className: "text-positive" },
-  Cancelled: { label: "Cancelled", className: "text-negative" },
+  Open: { label: "Waiting for payment", variant: "secondary" },
+  Paid: { label: "Paid", variant: "positive" },
+  Cancelled: { label: "Cancelled", variant: "destructive" },
 };
 
 export const PaymentsView = ({ real, walletUrl }: PaymentsViewProps) => {
@@ -58,61 +60,74 @@ export const PaymentsView = ({ real, walletUrl }: PaymentsViewProps) => {
     <>
       {isWaiting && <RefreshWhilePending />}
       <h1>{merchant.name ?? merchant.email}</h1>
-      <div className="mt-8 grid gap-12 md:grid-cols-[18rem_1fr]">
-        <div>
-          <Balance
-            label="Available to withdraw"
-            amount={merchant.balance}
-            locked={merchant.locked}
-          />
-          <h2 className="mb-4">Request a payment</h2>
-          <ActionForm action={requestPayment} submitLabel="Create request">
-            <Field
-              label="Amount in rupees"
-              name="amount"
-              inputMode="decimal"
-              autoComplete="off"
+      <div className="mt-8 grid items-start gap-6 md:grid-cols-[20rem_1fr]">
+        <Card>
+          <CardContent className="space-y-8">
+            <Balance
+              label="Available to withdraw"
+              amount={merchant.balance}
+              locked={merchant.locked}
             />
-            <Field
-              label="What is it for?"
-              name="description"
-              maxLength={80}
-              autoComplete="off"
-              hint="Your customer sees this."
-            />
-          </ActionForm>
-        </div>
+            <div>
+              <h2 className="mb-4">Request a payment</h2>
+              <ActionForm action={requestPayment} submitLabel="Create request">
+                <Field
+                  label="Amount in rupees"
+                  name="amount"
+                  inputMode="decimal"
+                  autoComplete="off"
+                />
+                <Field
+                  label="What is it for?"
+                  name="description"
+                  maxLength={80}
+                  autoComplete="off"
+                  hint="Your customer sees this."
+                />
+              </ActionForm>
+            </div>
+          </CardContent>
+        </Card>
         <section>
           <h2 className="mb-3">Requests</h2>
           {requests.length === 0 ? (
-            <p className="text-muted">
+            <p className="text-muted-foreground">
               No requests yet. Create one and share its link with a customer.
             </p>
           ) : (
-            <ul className="divide-y divide-line border-y border-line">
-              {requests.map(({ id, amount, description, status }) => {
-                const { label, className } = STATUS[status] ?? {
-                  label: status,
-                  className: "text-muted",
-                };
-                return (
-                  <li key={id} className="space-y-3 py-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="break-words font-medium">{description}</p>
-                        <p className={className}>{label}</p>
+            <Card>
+              <ul className="divide-y divide-border/70 px-5 sm:px-6">
+                {requests.map(({ id, amount, description, status }) => {
+                  const { label, variant } = STATUS[status] ?? {
+                    label: status,
+                    variant: "secondary" as const,
+                  };
+                  return (
+                    <li key={id} className="space-y-3 py-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="break-words font-medium">
+                            {description}
+                          </p>
+                          <Badge variant={variant} className="mt-1">
+                            {label}
+                          </Badge>
+                        </div>
+                        <p className="whitespace-nowrap text-xl font-semibold tabular-nums">
+                          {formatPaise(amount)}
+                        </p>
                       </div>
-                      <p className="whitespace-nowrap text-xl font-semibold tabular-nums">
-                        {formatPaise(amount)}
-                      </p>
-                    </div>
-                    {status === "Open" && (
-                      <RequestActions id={id} link={`${walletUrl}/pay/${id}`} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                      {status === "Open" && (
+                        <RequestActions
+                          id={id}
+                          link={`${walletUrl}/pay/${id}`}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           )}
         </section>
       </div>

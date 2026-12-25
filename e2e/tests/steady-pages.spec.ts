@@ -31,6 +31,9 @@ for (const path of [
     await expect(
       page.getByRole("complementary", { name: "Inspector" }),
     ).toBeVisible();
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+    );
     const room = await roomForPanel();
     expect(room).not.toBe("0px");
 
@@ -168,10 +171,13 @@ test("a page opened while practising never shows the real amount", async ({
   });
   await page.getByRole("link", { name: "Send", exact: true }).click();
   await expect(page.getByText("₹999.00 available")).toBeVisible();
-  const amounts = await page.evaluate(() => [
-    ...(window as unknown as { amounts: Set<string> }).amounts,
-  ]);
-  expect(amounts).toEqual(["₹999.00"]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        ...(window as unknown as { amounts: Set<string> }).amounts,
+      ]),
+    )
+    .toEqual(["₹999.00"]);
 });
 
 test("older history follows the practice copy", async ({ page }) => {

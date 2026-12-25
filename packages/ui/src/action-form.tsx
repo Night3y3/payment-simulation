@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "./button";
+import { Button } from "./components/button";
+import { Spinner } from "./components/spinner";
 import { Notice } from "./notice";
 import { useIsHydrated } from "./use-is-hydrated";
 import { useRealAction } from "./use-real-action";
@@ -61,6 +62,7 @@ export const ActionForm = ({
         disabled={!isHydrated || pending}
         className={`w-full ${isHydrated ? "" : "disabled:!opacity-100"}`}
       >
+        {pending && <Spinner />}
         {submitLabel}
       </Button>
     </form>

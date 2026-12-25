@@ -6,7 +6,7 @@ import {
   usePractice,
 } from "@repo/practice/practice";
 import type { Owner, RunResult, Table } from "@repo/practice/types";
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
 import { Notice } from "@repo/ui/notice";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { addToDraft, getDraft, keepDraft, onNewDraft, setDraft } from "./draft";
@@ -50,7 +50,7 @@ const Start = ({
   <div className="space-y-5 px-5 py-5">
     <div>
       <h3 className="text-xl font-semibold">Practise SQL on your own data</h3>
-      <p className="mt-1 text-muted">
+      <p className="mt-1 text-muted-foreground">
         You get a private copy of your rows, in a Postgres that runs in this
         browser tab. Change anything. The page beside you follows the copy, and
         the real database never sees it.
@@ -61,7 +61,7 @@ const Start = ({
       <Button onClick={fetchRealData} disabled={isLoading}>
         {isLoading ? "Fetching your data…" : "Fetch real data"}
       </Button>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-sm text-muted-foreground">
         A refresh wipes everything you change. Fetch the real data to start
         again.{getDraft()?.text && " Your query is waiting in the editor."}
       </p>
@@ -80,14 +80,14 @@ const DropButton = ({
 }) => {
   const [isAsking, setIsAsking] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
+      variant={isAsking ? "destructive" : "link"}
+      size="sm"
       onClick={() => (hasChanges && !isAsking ? setIsAsking(true) : onClick())}
       onBlur={() => setIsAsking(false)}
-      className={`rounded px-2 py-1 font-medium ${isAsking ? "bg-negative text-surface" : "text-accent hover:bg-accent-soft"}`}
     >
       {isAsking ? "Drop my changes" : label}
-    </button>
+    </Button>
   );
 };
 
@@ -138,7 +138,7 @@ const PracticeWorkspace = ({
   return (
     <>
       <Missions {...missions} />
-      <div className="mx-5 mt-4 rounded border border-line bg-surface focus-within:border-accent">
+      <div className="mx-5 mt-4 rounded-2xl border border-border/70 bg-card shadow-sm transition duration-200 focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/15">
         <Suspense fallback={<div className="h-[11.375rem]" />}>
           <SqlEditor
             ref={editor}
@@ -147,8 +147,8 @@ const PracticeWorkspace = ({
             onChange={keepDraft}
             onRun={runEditor}
           />
-          <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2">
-            <p className="text-sm text-muted">
+          <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 py-2.5">
+            <p className="text-sm text-muted-foreground">
               Select a part to run only that. Ctrl or ⌘ Enter runs it.
             </p>
             <Button onClick={runEditor} aria-disabled={isRunning}>
@@ -192,10 +192,10 @@ const RunOutcome = ({
     const { message, advice, line } = explainError(result.error, sql, tables);
     const { position } = result.error;
     return (
-      <div className="border-l-4 border-negative pl-3">
-        <p className="break-words font-medium text-negative">{message}</p>
+      <div className="rounded-xl bg-destructive/10 px-4 py-3 duration-300 animate-in fade-in-0">
+        <p className="break-words font-medium text-destructive">{message}</p>
         {advice && <p className="mt-1">{advice}</p>}
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted-foreground">
           {result.wasSaved
             ? "What you committed before the error was kept. The rest was undone."
             : "Nothing was changed."}{" "}
@@ -203,7 +203,7 @@ const RunOutcome = ({
             <button
               type="button"
               onClick={() => onLocate(from + position - 1)}
-              className="font-medium text-accent underline"
+              className="font-medium text-primary underline underline-offset-4"
             >
               Go to line {firstLine + line - 1}
             </button>
@@ -213,7 +213,7 @@ const RunOutcome = ({
     );
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 duration-300 animate-in fade-in-0">
       {result.wasUndone && (
         <Notice tone="negative">
           You started a transaction but did not end it, so it was rolled back.
@@ -221,12 +221,14 @@ const RunOutcome = ({
         </Notice>
       )}
       {result.statements.length === 0 && (
-        <p className="text-muted">There was nothing to run.</p>
+        <p className="text-muted-foreground">There was nothing to run.</p>
       )}
       {result.statements.map((statement, index) => (
         <ResultTable key={index} {...statement} />
       ))}
-      <p className="text-sm text-muted">Took {result.durationMs} ms</p>
+      <p className="text-sm text-muted-foreground">
+        Took {result.durationMs} ms
+      </p>
     </div>
   );
 };
@@ -244,8 +246,8 @@ export const PracticeTab = () => {
   const { connection, owner, hasChanges, isPageStale } = practice;
   return (
     <>
-      <div className="sticky top-0 z-10 flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-3 border-b border-line bg-surface px-5 py-2.5">
-        <p className="text-sm text-muted">
+      <div className="sticky top-0 z-10 flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-3 border-b border-border bg-card px-5 py-2.5">
+        <p className="text-sm text-muted-foreground">
           Your copy. A refresh wipes your changes.
         </p>
         <div className="-mx-2 flex gap-1">

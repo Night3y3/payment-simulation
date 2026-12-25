@@ -21,9 +21,9 @@ export default async function SignInPage({
         }}
       />
 
-      <p className="mt-6 text-muted">
+      <p className="mt-6 text-muted-foreground">
         New here?{" "}
-        <Link href="/signup" className="font-medium text-accent underline">
+        <Link href="/signup" className="font-medium text-primary underline">
           Create a wallet
         </Link>
       </p>

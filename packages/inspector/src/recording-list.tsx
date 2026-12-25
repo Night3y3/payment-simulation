@@ -1,3 +1,8 @@
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/ui/components/collapsible";
 import { type ReactNode, useState } from "react";
 import { APP_NAMES } from "./app-names";
 import { Chevron } from "./chevron";
@@ -38,7 +43,7 @@ export const RecordingList = ({
   if (!items.length) {
     return (
       <p
-        className={`px-5 py-5 text-muted ${status === "loading" ? "inspector-late" : ""}`}
+        className={`px-5 py-5 text-muted-foreground ${status === "loading" ? "inspector-late" : ""}`}
       >
         {EMPTY[status]}
       </p>
@@ -47,48 +52,48 @@ export const RecordingList = ({
   return (
     <>
       {status === "unreachable" && (
-        <p role="status" className="px-5 pt-4 text-negative">
+        <p role="status" className="px-5 pt-4 text-destructive">
           {EMPTY.unreachable}
         </p>
       )}
-      <ol className="divide-y divide-line">
+      <ol className="divide-y divide-border/70">
         {items.map((recording) => {
           const { id, app, kind, root, startedAt } = recording;
           const isOpen = toggled[id] ?? id === newest?.id;
           return (
             <li key={id}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setToggled({ ...toggled, [id]: !isOpen })}
-                className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-accent-soft/60"
+              <Collapsible
+                open={isOpen}
+                onOpenChange={(next) => setToggled({ ...toggled, [id]: next })}
               >
-                <Chevron isOpen={isOpen} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">
-                    {kind === "page" ? `Opened ${root.name}` : root.name}
+                <CollapsibleTrigger className="group flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-accent/60 transition-colors">
+                  <Chevron />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">
+                      {kind === "page" ? `Opened ${root.name}` : root.name}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      {`${KIND_NAMES[kind]} ${APP_NAMES[app] ?? app}, ${summarize(recording)}`}
+                    </span>
                   </span>
-                  <span className="block text-sm text-muted">
-                    {`${KIND_NAMES[kind]} ${APP_NAMES[app] ?? app}, ${summarize(recording)}`}
-                  </span>
-                </span>
-                <time
-                  dateTime={startedAt}
-                  className="shrink-0 pt-0.5 text-sm tabular-nums text-muted"
-                >
-                  {timeFormat.format(new Date(startedAt))}
-                </time>
-              </button>
-              {isOpen && (
-                <div className="px-5 pb-5">
-                  {root.error && (
-                    <p className="mb-4 border-l-4 border-negative pl-3">
-                      Stopped: {root.error}
-                    </p>
-                  )}
-                  {children(recording)}
-                </div>
-              )}
+                  <time
+                    dateTime={startedAt}
+                    className="shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground"
+                  >
+                    {timeFormat.format(new Date(startedAt))}
+                  </time>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="px-5 pb-5">
+                    {root.error && (
+                      <p className="mb-4 rounded-xl bg-destructive/10 px-4 py-3">
+                        Stopped: {root.error}
+                      </p>
+                    )}
+                    {children(recording)}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
             </li>
           );
         })}

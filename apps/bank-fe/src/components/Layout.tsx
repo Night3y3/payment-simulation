@@ -1,5 +1,7 @@
 import { Inspector } from "@repo/inspector/inspector";
-import { navLinkClass, Shell } from "@repo/ui/shell";
+import { navLinkClass, NavPill } from "@repo/ui/nav-pill";
+import { PageTransition } from "@repo/ui/page-transition";
+import { Shell } from "@repo/ui/shell";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { guides } from "../guides";
 
@@ -21,11 +23,17 @@ export const Layout = () => {
             end
             className={({ isActive }) => navLinkClass(isActive)}
           >
-            {label}
+            {({ isActive }) => (
+              <NavPill active={isActive} name={to}>
+                {label}
+              </NavPill>
+            )}
           </NavLink>
         ))}
       >
-        <Outlet />
+        <PageTransition page={pathname}>
+          <Outlet />
+        </PageTransition>
       </Shell>
       <Inspector guides={guides} pathname={pathname} />
     </>

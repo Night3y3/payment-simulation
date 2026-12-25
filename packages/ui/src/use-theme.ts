@@ -42,13 +42,17 @@ const subscribe = (onChange: () => void) => {
 };
 
 /** Cookies ignore the port, so the three apps share the choice. Picking the device's own theme follows the device again */
-const setTheme = (theme: Theme) => {
+const toggleTheme = () => {
+  // Not from the page, which changes a moment after the choice does
+  const theme = currentTheme() === "dark" ? "light" : "dark";
   const maxAge = theme === deviceTheme() ? 0 : ONE_YEAR_SECONDS;
   document.cookie = `theme=${theme}; path=/; max-age=${maxAge}; samesite=lax`;
-  window.dispatchEvent(new Event(THEME_CHANGE));
+  const announce = () => window.dispatchEvent(new Event(THEME_CHANGE));
+  if ("startViewTransition" in document) document.startViewTransition(announce);
+  else announce();
 };
 
 export const useTheme = () => {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => undefined);
-  return { theme, setTheme };
+  return { theme, toggleTheme };
 };

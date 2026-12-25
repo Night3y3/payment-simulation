@@ -3,7 +3,8 @@
 import { requireRow } from "@repo/db/require-row";
 import { usePracticeData } from "@repo/practice/practice";
 import { Balance } from "@repo/ui/balance";
-import { buttonClass } from "@repo/ui/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { buttonVariants } from "@repo/ui/components/button";
 import { RefreshWhilePending } from "@repo/ui/refresh-while-pending";
 import Link from "next/link";
 import { type Entry, EntryList, RECENT_ENTRIES } from "./EntryList";
@@ -35,15 +36,22 @@ export const DashboardView = ({ real }: { real: Overview }) => {
     <>
       {balance.locked > 0 && <RefreshWhilePending />}
       <h1 className="mb-6">{user.name ?? user.number}</h1>
-      <Balance label="Available to spend" {...balance} />
-      <div className="mb-12 flex flex-wrap gap-3">
-        <Link href="/p2p" className={buttonClass()}>
-          Send money
-        </Link>
-        <Link href="/transfer" className={buttonClass("secondary")}>
-          Add or withdraw
-        </Link>
-      </div>
+      <Card className="mb-10">
+        <CardContent className="space-y-6">
+          <Balance label="Available to spend" {...balance} />
+          <div className="flex flex-wrap gap-3">
+            <Link href="/p2p" className={buttonVariants()}>
+              Send money
+            </Link>
+            <Link
+              href="/transfer"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Add or withdraw
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
       <h2 className="mb-3">Recent activity</h2>
       <EntryList entries={entries} />
     </>

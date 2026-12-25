@@ -2,7 +2,8 @@ import type { Account } from "@repo/db/bank-reads";
 import { requireRow } from "@repo/db/require-row";
 import { usePracticeData } from "@repo/practice/practice";
 import { formatPaise } from "@repo/shared/money";
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import { Notice } from "@repo/ui/notice";
 import { useState } from "react";
 import { useLoaderData, useNavigate } from "react-router-dom";
@@ -45,28 +46,30 @@ export const AccountPage = () => {
   return (
     <>
       {signOutError && <Notice tone="negative">{signOutError}</Notice>}
-      <div className="mb-10 flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <h1>{account.customer.fullName}</h1>
-          <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-4">
-            <div>
-              <dt className="text-muted">Balance</dt>
-              <dd className="text-2xl font-semibold tabular-nums">
-                {formatPaise(account.balance)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Account number</dt>
-              <dd className="text-2xl font-semibold tabular-nums">
-                {account.accountNumber}
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <Button variant="secondary" onClick={signOut}>
-          Sign out
-        </Button>
-      </div>
+      <Card className="mb-10">
+        <CardContent className="flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <h1>{account.customer.fullName}</h1>
+            <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-4">
+              <div>
+                <dt className="text-muted-foreground">Balance</dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                  {formatPaise(account.balance)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Account number</dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                  {account.accountNumber}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <Button variant="outline" onClick={signOut}>
+            Sign out
+          </Button>
+        </CardContent>
+      </Card>
       <h2 className="mb-3">Statement</h2>
       <Statement entries={account.entries} />
     </>

@@ -1,5 +1,6 @@
 import { stopPractice } from "@repo/practice/practice";
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
 import { Field } from "@repo/ui/field";
 import { localPath } from "@repo/ui/local-path";
 import { Notice } from "@repo/ui/notice";
@@ -34,12 +35,13 @@ export const LoginPage = () => {
         />
         {error && <Notice tone="negative">{error}</Notice>}
         <Button type="submit" disabled={pending} className="w-full">
+          {pending && <Spinner />}
           Sign in
         </Button>
       </form>
-      <p className="mt-6 text-muted">
+      <p className="mt-6 text-muted-foreground">
         No account yet?{" "}
-        <Link to="/signup" className="font-medium text-accent underline">
+        <Link to="/signup" className="font-medium text-primary underline">
           Open an account
         </Link>
       </p>

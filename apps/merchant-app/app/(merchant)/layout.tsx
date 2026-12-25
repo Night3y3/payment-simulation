@@ -1,5 +1,6 @@
 import { SignOutButton } from "@repo/auth/sign-out-button";
 import { NavLink } from "@repo/ui/nav-link";
+import { RouteTransition } from "@repo/ui/route-transition";
 import { Shell } from "@repo/ui/shell";
 import type { ReactNode } from "react";
 
@@ -17,7 +18,7 @@ export default function MerchantLayout({ children }: { children: ReactNode }) {
       ))}
       account={<SignOutButton />}
     >
-      {children}
+      <RouteTransition>{children}</RouteTransition>
     </Shell>
   );
 }
