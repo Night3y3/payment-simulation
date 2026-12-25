@@ -3,9 +3,19 @@
   --inspector-height: 55dvh;
 }
 
-.inspector-panel {
+/* Holds the place of an open panel until its code has loaded */
+html[data-inspector] body::after {
+  content: "";
+}
+
+html[data-inspector] .inspector-launcher {
+  display: none;
+}
+
+.inspector-panel,
+html[data-inspector] body::after {
   position: fixed;
-  z-index: 40;
+  z-index: 39;
   right: 0;
   bottom: 0;
   left: 0;
@@ -15,6 +25,10 @@
   border-top: 1px solid rgb(var(--line));
   background: rgb(var(--surface));
   box-shadow: 0 -8px 24px rgb(var(--ink) / 0.12);
+}
+
+.inspector-panel {
+  z-index: 40;
 }
 
 .inspector-launcher {
@@ -86,8 +100,19 @@ html[data-inspector] body {
   border-radius: 6px;
 }
 
+.inspector-late {
+  animation: inspector-late 0s 400ms backwards;
+}
+
+@keyframes inspector-late {
+  from {
+    visibility: hidden;
+  }
+}
+
 @media (min-width: 64rem) {
-  .inspector-panel {
+  .inspector-panel,
+  html[data-inspector] body::after {
     top: 0;
     left: auto;
     width: var(--inspector-width);

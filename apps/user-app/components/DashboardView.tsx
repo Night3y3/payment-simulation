@@ -15,17 +15,21 @@ interface Overview {
 }
 
 export const DashboardView = ({ real }: { real: Overview }) => {
-  const { user, balance, entries } = usePracticeData(real, async (db) => {
-    const { readBalance, readStatement, selectUser } =
-      await import("@repo/wallet/reads");
-    const { id } = real.user;
-    const [users, balance, { entries }] = await Promise.all([
-      selectUser(db, id),
-      readBalance(db, id),
-      readStatement(db, id, { limit: RECENT_ENTRIES }),
-    ]);
-    return { user: requireRow(users), balance, entries };
-  });
+  const { user, balance, entries } = usePracticeData(
+    "overview",
+    real,
+    async (db) => {
+      const { readBalance, readStatement, selectUser } =
+        await import("@repo/wallet/reads");
+      const { id } = real.user;
+      const [users, balance, { entries }] = await Promise.all([
+        selectUser(db, id),
+        readBalance(db, id),
+        readStatement(db, id, { limit: RECENT_ENTRIES }),
+      ]);
+      return { user: requireRow(users), balance, entries };
+    },
+  );
 
   return (
     <>

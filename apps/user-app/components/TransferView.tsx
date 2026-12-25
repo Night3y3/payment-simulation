@@ -25,6 +25,7 @@ interface TransferViewProps {
 
 export const TransferView = ({ userId, real }: TransferViewProps) => {
   const { available, deposits, withdrawals } = usePracticeData(
+    "transfers",
     real,
     async (db) => {
       const { readBalance, selectRecentDeposits, selectRecentWithdrawals } =

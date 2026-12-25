@@ -35,7 +35,6 @@ export const ActionForm = ({
     event.preventDefault();
     const form = event.currentTarget;
     setPending(true);
-    setResult({});
     try {
       const outcome: ActionResult = await run(
         Object.fromEntries(new FormData(form)),
@@ -60,7 +59,7 @@ export const ActionForm = ({
       <Button
         type="submit"
         disabled={!isHydrated || pending}
-        className="w-full"
+        className={`w-full ${isHydrated ? "" : "disabled:!opacity-100"}`}
       >
         {submitLabel}
       </Button>

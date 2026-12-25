@@ -66,6 +66,10 @@
   --accent-soft: 26 65 63;
 }
 
+[data-switching-theme] * {
+  transition: none !important;
+}
+
 @layer base {
   body {
     @apply bg-paper font-sans text-ink antialiased;

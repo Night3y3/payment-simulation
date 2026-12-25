@@ -24,7 +24,15 @@ const markReachable = (recordings: Recordings): Recordings =>
     ? { ...recordings, status: "on" }
     : recordings;
 
-const start = () => fetch(ENDPOINT, { method: "POST" });
+let starting: Promise<Response> | undefined;
+
+// Two at the same time would each create a session, and one would be lost
+const start = () => {
+  starting ??= fetch(ENDPOINT, { method: "POST" }).finally(() => {
+    starting = undefined;
+  });
+  return starting;
+};
 
 const load = async (version: string) => {
   const url = `${ENDPOINT}?version=${encodeURIComponent(version)}`;

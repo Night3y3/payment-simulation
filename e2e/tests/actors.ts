@@ -27,6 +27,12 @@ export const createWallet = async (page: Page, name: string) => {
   return { number };
 };
 
+export const signInToBank = async (page: Page, email: string) => {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
 export const createBankAccount = async (page: Page) => {
   const email = randomEmail();
   await page.goto(`${urls.bank}/signup`);
@@ -41,12 +47,10 @@ export const createBankAccount = async (page: Page) => {
     .getByRole("link", { name: "Verify email" })
     .click();
   await expect(page.getByText("Email verified")).toBeVisible();
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signInToBank(page, email);
   const details = page.getByRole("definition");
   await expect(details.first()).toHaveText("₹50,000.00");
-  return { accountNumber: await details.nth(1).innerText() };
+  return { email, accountNumber: await details.nth(1).innerText() };
 };
 
 export const createMerchant = async (page: Page, name: string) => {

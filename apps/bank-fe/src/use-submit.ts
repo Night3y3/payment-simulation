@@ -13,7 +13,6 @@ export const useSubmit = (
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setPending(true);
-    setError(undefined);
     try {
       const result = await run(values);
       setError(result?.error);
