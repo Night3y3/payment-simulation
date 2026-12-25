@@ -11,7 +11,7 @@ import { recordPage } from "../../../../lib/recorder";
 
 export const metadata: Metadata = { title: "Pay a merchant" };
 
-const ROW = "flex items-baseline justify-between gap-4 px-4 py-3";
+const ROW = "flex items-baseline justify-between gap-4 px-5 py-4";
 
 export default recordPage(
   "Pay a merchant",
@@ -29,21 +29,21 @@ export default recordPage(
     return (
       <div className="mx-auto max-w-md">
         <h1 className="mb-6">Pay {merchant.name ?? merchant.email}</h1>
-        <dl className="mb-6 divide-y divide-line border border-line bg-surface">
+        <dl className="mb-6 divide-y divide-border/70 rounded-2xl border border-border/70 bg-card shadow-sm">
           <div className={ROW}>
-            <dt className="text-muted">For</dt>
+            <dt className="text-muted-foreground">For</dt>
             <dd className="break-words text-right font-medium">
               {description}
             </dd>
           </div>
           <div className={ROW}>
-            <dt className="text-muted">Amount</dt>
+            <dt className="text-muted-foreground">Amount</dt>
             <dd className="text-2xl font-semibold tabular-nums">
               {formatPaise(amount)}
             </dd>
           </div>
           <div className={ROW}>
-            <dt className="text-muted">Available in your wallet</dt>
+            <dt className="text-muted-foreground">Available in your wallet</dt>
             <dd className="font-medium tabular-nums">
               {formatPaise(balance.amount)}
             </dd>

@@ -40,11 +40,14 @@ const Queries = ({
     () => groupTransactions(listQueries(recording.root.children)),
     [recording],
   );
-  if (!steps.length) return <p className="text-muted">This ran no SQL.</p>;
+  if (!steps.length)
+    return <p className="text-muted-foreground">This ran no SQL.</p>;
   const renderStep = (step: Step, index: number) =>
     "queries" in step ? (
-      <section key={index} className="border-l-2 border-accent pl-4">
-        <p className="mb-3 text-sm text-muted">{OUTCOMES[step.outcome]}</p>
+      <section key={index} className="border-l-2 border-primary pl-4">
+        <p className="mb-3 text-sm text-muted-foreground">
+          {OUTCOMES[step.outcome]}
+        </p>
         <div className="space-y-6">{step.queries.map(renderStep)}</div>
       </section>
     ) : (
@@ -65,7 +68,7 @@ export const SqlTab = ({ status, items, onClear }: SqlTabProps) => {
         <div
           role="group"
           aria-label="Show queries as"
-          className="flex rounded bg-paper p-1"
+          className="flex rounded-xl bg-background p-1"
         >
           {VIEWS.map(({ id, label }) => (
             <button
@@ -73,7 +76,7 @@ export const SqlTab = ({ status, items, onClear }: SqlTabProps) => {
               type="button"
               aria-pressed={view === id}
               onClick={() => setView(id)}
-              className={`rounded px-3 py-1 font-medium ${view === id ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-ink"}`}
+              className={`rounded-lg px-3 py-1 font-medium transition duration-200 ${view === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               {label}
             </button>

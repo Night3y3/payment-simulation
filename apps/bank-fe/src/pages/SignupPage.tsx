@@ -1,4 +1,5 @@
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
 import { Field } from "@repo/ui/field";
 import { Notice } from "@repo/ui/notice";
 import { FormPage } from "@repo/ui/shell";
@@ -43,12 +44,13 @@ export const SignupPage = () => {
         />
         {error && <Notice tone="negative">{error}</Notice>}
         <Button type="submit" disabled={pending} className="w-full">
+          {pending && <Spinner />}
           Open account
         </Button>
       </form>
-      <p className="mt-6 text-muted">
+      <p className="mt-6 text-muted-foreground">
         Already a customer?{" "}
-        <Link to="/login" className="font-medium text-accent underline">
+        <Link to="/login" className="font-medium text-primary underline">
           Sign in
         </Link>
       </p>

@@ -1,20 +1,16 @@
 import type { ReactNode } from "react";
+import { Alert } from "./components/alert";
 
 interface NoticeProps {
   tone: "positive" | "negative";
   children: ReactNode;
 }
 
-const TONES = {
-  positive: "border-positive text-positive",
-  negative: "border-negative text-negative",
-};
-
 export const Notice = ({ tone, children }: NoticeProps) => (
-  <p
+  <Alert
     role={tone === "negative" ? "alert" : "status"}
-    className={`border-l-4 bg-surface px-3 py-2 ${TONES[tone]}`}
+    variant={tone === "negative" ? "destructive" : "positive"}
   >
     {children}
-  </p>
+  </Alert>
 );

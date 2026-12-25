@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
 import { Notice } from "@repo/ui/notice";
 import { useRealAction } from "@repo/ui/use-real-action";
 import { useState } from "react";
@@ -40,13 +40,13 @@ export const RequestActions = ({ id, link }: RequestActionsProps) => {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <a href={link} className="mr-auto font-medium text-accent underline">
+        <a href={link} className="mr-auto font-medium text-primary underline">
           Payment page
         </a>
-        <Button variant="secondary" onClick={copy}>
+        <Button variant="outline" onClick={copy}>
           {copied ? "Link copied" : "Copy link"}
         </Button>
-        <Button variant="secondary" onClick={cancel} disabled={cancelling}>
+        <Button variant="outline" onClick={cancel} disabled={cancelling}>
           Cancel request
         </Button>
       </div>

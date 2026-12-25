@@ -29,15 +29,22 @@ interface SqlEditorProps {
 }
 
 const highlight = HighlightStyle.define([
-  { tag: tags.keyword, color: "rgb(var(--accent))", fontWeight: "600" },
+  { tag: tags.keyword, color: "rgb(var(--primary))", fontWeight: "600" },
   {
     tag: tags.string,
     color: "rgb(var(--positive))",
   },
   // Names in double quotes are not text
-  { tag: tags.special(tags.string), color: "rgb(var(--ink))" },
-  { tag: [tags.number, tags.bool, tags.null], color: "rgb(var(--negative))" },
-  { tag: tags.comment, color: "rgb(var(--muted))", fontStyle: "italic" },
+  { tag: tags.special(tags.string), color: "rgb(var(--foreground))" },
+  {
+    tag: [tags.number, tags.bool, tags.null],
+    color: "rgb(var(--destructive))",
+  },
+  {
+    tag: tags.comment,
+    color: "rgb(var(--muted-foreground))",
+    fontStyle: "italic",
+  },
 ]);
 
 const theme = EditorView.theme({
@@ -46,23 +53,23 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.6" },
   ".cm-content": { minHeight: "7.5rem", padding: "0.75rem 0" },
   ".cm-line": { padding: "0 0.875rem" },
-  ".cm-cursor": { borderLeftColor: "rgb(var(--ink))" },
+  ".cm-cursor": { borderLeftColor: "rgb(var(--foreground))" },
   "& .cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
-    { background: "rgb(var(--accent) / 0.25)" },
+    { background: "rgb(var(--primary) / 0.25)" },
   ".cm-tooltip": {
-    border: "1px solid rgb(var(--line))",
-    borderRadius: "0.25rem",
-    backgroundColor: "rgb(var(--surface))",
+    border: "1px solid rgb(var(--border))",
+    borderRadius: "0.75rem",
+    backgroundColor: "rgb(var(--card))",
     overflow: "hidden",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
     padding: "0.25rem 0.75rem",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "rgb(var(--accent))",
-    color: "rgb(var(--surface))",
+    backgroundColor: "rgb(var(--primary))",
+    color: "rgb(var(--card))",
   },
-  ".cm-placeholder": { color: "rgb(var(--muted))" },
+  ".cm-placeholder": { color: "rgb(var(--muted-foreground))" },
 });
 
 const readSql = ({ doc, selection }: EditorState) => {

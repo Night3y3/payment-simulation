@@ -1,5 +1,5 @@
 import { formatPaise } from "@repo/shared/money";
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
 import { Notice } from "@repo/ui/notice";
 import { useRealAction } from "@repo/ui/use-real-action";
 import { useState } from "react";
@@ -56,7 +56,7 @@ export const PaymentPage = () => {
         <h1>This payment is {payment.status.toLowerCase()}</h1>
         <a
           href={payment.returnUrl}
-          className="font-medium text-accent underline"
+          className="font-medium text-primary underline"
         >
           Return to PaySim Wallet
         </a>
@@ -67,19 +67,19 @@ export const PaymentPage = () => {
   return (
     <div className="mx-auto max-w-md">
       <h1>Approve this payment?</h1>
-      <dl className="my-6 divide-y divide-line border border-line bg-surface">
-        <div className="flex justify-between gap-4 px-4 py-3">
-          <dt className="text-muted">Pay to</dt>
+      <dl className="my-6 divide-y divide-border/70 rounded-2xl border border-border/70 bg-card shadow-sm">
+        <div className="flex justify-between gap-4 px-5 py-4">
+          <dt className="text-muted-foreground">Pay to</dt>
           <dd className="font-medium">PaySim Wallet</dd>
         </div>
-        <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-          <dt className="text-muted">Amount</dt>
+        <div className="flex items-baseline justify-between gap-4 px-5 py-4">
+          <dt className="text-muted-foreground">Amount</dt>
           <dd className="text-2xl font-semibold tabular-nums">
             {formatPaise(payment.amount)}
           </dd>
         </div>
-        <div className="flex justify-between gap-4 px-4 py-3">
-          <dt className="text-muted">Approve before</dt>
+        <div className="flex justify-between gap-4 px-5 py-4">
+          <dt className="text-muted-foreground">Approve before</dt>
           <dd className="font-medium">
             {timeFormat.format(new Date(payment.expiresAt))}
           </dd>
@@ -100,7 +100,7 @@ export const PaymentPage = () => {
         </Button>
         <Button
           className="flex-1"
-          variant="secondary"
+          variant="outline"
           disabled={pending}
           onClick={() => decide("decline")}
         >

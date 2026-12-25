@@ -85,7 +85,7 @@ The bank and the wallet share a Postgres instance but never read each other's ta
 | `packages/inspector`   | The Inspect panel, and storage for its recordings         |
 | `packages/practice`    | The in-browser Postgres and the rows copied into it       |
 | `packages/trace`       | Follows a request through functions and SQL               |
-| `packages/ui`          | Shared components and themes                              |
+| `packages/ui`          | Shared shadcn/ui components and themes                    |
 | `e2e`                  | Browser tests across all running apps                     |
 
 ### Deposit

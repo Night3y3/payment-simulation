@@ -5,11 +5,13 @@
   "type": "module",
   "exports": {
     "./styles.css": "./src/styles.css",
-    "./tailwind-preset": "./tailwind-preset.cjs",
+    "./tailwind-preset": "./tailwind-preset.mjs",
     "./local-path": "./src/local-path.ts",
     "./theme-script": "./src/theme-script.ts",
     "./use-is-hydrated": "./src/use-is-hydrated.ts",
     "./use-real-action": "./src/use-real-action.ts",
+    "./components/*": "./src/components/*.tsx",
+    "./lib/*": "./src/lib/*.ts",
     "./*": "./src/*.tsx"
   },
   "scripts": {
@@ -18,7 +20,13 @@
   },
   "dependencies": {
     "@repo/practice": "*",
-    "@repo/shared": "*"
+    "@repo/shared": "*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1",
+    "tailwind-merge": "^2.6.0",
+    "tailwindcss-animate": "^1.0.7"
   },
   "peerDependencies": {
     "next": "^16.5.3",

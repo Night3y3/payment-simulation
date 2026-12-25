@@ -1,4 +1,5 @@
 import { formatPaise } from "@repo/shared/money";
+import { Button } from "@repo/ui/components/button";
 import type { QueryParam, QuerySpan } from "@repo/trace/types";
 import { useMemo, useState } from "react";
 import { MONEY_COLUMNS } from "./columns";
@@ -22,13 +23,14 @@ const CardButton = ({
   label: string;
   onClick: () => void;
 }) => (
-  <button
-    type="button"
+  <Button
+    variant="link"
+    size="sm"
     onClick={onClick}
-    className="-my-1 whitespace-nowrap rounded px-2 py-1 text-sm font-medium text-accent hover:bg-accent-soft"
+    className="-my-1 px-2 text-sm"
   >
     {label}
-  </button>
+  </Button>
 );
 
 const CopyButton = ({ text }: { text: string }) => {
@@ -70,7 +72,7 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
         <mark
           key={index}
           {...point(param)}
-          className={`rounded-sm px-0.5 ${param === active ? "bg-accent text-surface" : "bg-accent-soft text-accent"}`}
+          className={`rounded px-0.5 transition-colors ${param === active ? "bg-primary text-primary-foreground" : "bg-accent text-primary"}`}
         >
           {text}
         </mark>
@@ -90,7 +92,7 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="font-semibold">
           {describeQuery(sql)}
-          <span className="ml-2 text-sm font-normal text-muted">
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
             {[rows, `${durationMs} ms`].filter(Boolean).join(", ")}
           </span>
         </h4>
@@ -102,10 +104,10 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
           />
         </div>
       </div>
-      <pre className="mt-1.5 whitespace-pre-wrap break-words rounded border border-line bg-paper px-3 py-2.5 font-mono text-[0.8125rem] leading-relaxed">
+      <pre className="mt-1.5 whitespace-pre-wrap break-words rounded-xl border border-border/70 bg-background px-3.5 py-3 font-mono text-[0.8125rem] leading-relaxed">
         <code>{parts.map(renderPart)}</code>
       </pre>
-      {error && <p className="mt-1.5 text-negative">{error}</p>}
+      {error && <p className="mt-1.5 text-destructive">{error}</p>}
       {params.length > 0 && (
         <table className="mt-2 w-full text-left text-sm">
           <caption className="sr-only">Values in this query</caption>
@@ -117,9 +119,9 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
                 <tr
                   key={index}
                   {...point(index)}
-                  className={index === active ? "bg-accent-soft" : ""}
+                  className={`transition-colors ${index === active ? "bg-accent" : ""}`}
                 >
-                  <td className="w-10 py-1 pl-3 font-mono text-accent">
+                  <td className="w-10 py-1 pl-3 font-mono text-primary">
                     ${index + 1}
                   </td>
                   <th scope="row" className="py-1 pr-3 font-medium">
@@ -127,12 +129,14 @@ export const QueryCard = ({ query, view }: QueryCardProps) => {
                   </th>
                   <td className="break-all py-1 pr-3 text-right font-mono">
                     {hidden ? (
-                      <span className="font-sans text-muted">hidden</span>
+                      <span className="font-sans text-muted-foreground">
+                        hidden
+                      </span>
                     ) : (
                       String(value)
                     )}
                     {meaning && (
-                      <span className="ml-2 font-sans text-muted">
+                      <span className="ml-2 font-sans text-muted-foreground">
                         {meaning}
                       </span>
                     )}

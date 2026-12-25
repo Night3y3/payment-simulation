@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navLinkClass } from "./shell";
+import { navLinkClass, NavPill } from "./nav-pill";
 
 export const NavLink = ({ href, label }: { href: string; label: string }) => {
   const active = usePathname() === href;
@@ -12,7 +12,9 @@ export const NavLink = ({ href, label }: { href: string; label: string }) => {
       aria-current={active ? "page" : undefined}
       className={navLinkClass(active)}
     >
-      {label}
+      <NavPill active={active} name={href}>
+        {label}
+      </NavPill>
     </Link>
   );
 };
