@@ -12,6 +12,12 @@ export const urls = {
 const randomPhone = () => `9${randomInt(1e9).toString().padStart(9, "0")}`;
 const randomEmail = () => `${randomUUID()}@paysim.test`;
 
+export const signInToWallet = async (page: Page, number: string) => {
+  await page.getByLabel("Phone number").fill(number);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
 export const createWallet = async (page: Page, name: string) => {
   const number = randomPhone();
   await page.goto(`${urls.wallet}/signup`);
@@ -20,11 +26,15 @@ export const createWallet = async (page: Page, name: string) => {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create wallet" }).click();
   await expect(page.getByText("Account created")).toBeVisible();
-  await page.getByLabel("Phone number").fill(number);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signInToWallet(page, number);
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return { number };
+};
+
+export const signInToBank = async (page: Page, email: string) => {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
 };
 
 export const createBankAccount = async (page: Page) => {
@@ -41,12 +51,10 @@ export const createBankAccount = async (page: Page) => {
     .getByRole("link", { name: "Verify email" })
     .click();
   await expect(page.getByText("Email verified")).toBeVisible();
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signInToBank(page, email);
   const details = page.getByRole("definition");
   await expect(details.first()).toHaveText("₹50,000.00");
-  return { accountNumber: await details.nth(1).innerText() };
+  return { email, accountNumber: await details.nth(1).innerText() };
 };
 
 export const createMerchant = async (page: Page, name: string) => {

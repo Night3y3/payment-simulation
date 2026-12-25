@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Connection } from "./connect";
 import type { Owner, Reader, RunResult, Snapshot } from "./types";
 
@@ -121,35 +121,79 @@ const setPageStale = (db: Reader, isPageStale: boolean) => {
 /** Also while the copy is on its way, so nothing real happens by accident in between */
 export const useIsPractising = () => usePractice().status !== "off";
 
-/** Real data from the server, or the same query on the practice copy while practising */
+interface Copy<T> {
+  db: Reader;
+  name: string;
+  /** Both are missing when the copy could not answer */
+  version?: number;
+  data?: T;
+}
+
+const reads = new WeakMap<Reader, Map<string, Promise<Copy<unknown>>>>();
+
+/** The same promise for the same read, which React needs while it waits */
+const readOnce = <T>(
+  db: Reader,
+  name: string,
+  version: number | undefined,
+  load: (db: Reader) => Promise<T>,
+) => {
+  const known = reads.get(db) ?? new Map<string, Promise<Copy<unknown>>>();
+  reads.set(db, known);
+  const key = `${name}@${version}`;
+  const read =
+    known.get(key) ??
+    load(db).then(
+      (data) => ({ db, name, version, data }),
+      () => ({ db, name }),
+    );
+  known.set(key, read);
+  return read as Promise<Copy<T>>;
+};
+
+/**
+ * Real data from the server, or the same query on the practice copy while practising.
+ * The name says which data this is, with everything the query depends on.
+ */
 export const usePracticeData = <T>(
+  name: string,
   real: T,
   load: (db: Reader) => Promise<T>,
 ): T => {
   const practice = usePractice();
-  const [copy, setCopy] = useState<{ db: Reader; data: T }>();
+  const db = practice.status === "ready" ? practice.connection.db : undefined;
+  const version = practice.status === "ready" ? practice.version : undefined;
+  const [firstDb] = useState(db);
+  const [saved, setSaved] = useState<Copy<T>>();
+  const isSaved = saved?.db === db && saved?.name === name;
+
+  // A page opened while practising waits for the copy, so the real data never flashes by
+  const isOpening = !isSaved && (db === firstDb || db === saved?.db);
+  const opened =
+    db && isOpening ? use(readOnce(db, name, version, load)) : undefined;
+  useEffect(() => {
+    if (opened) setSaved(opened);
+  }, [opened]);
+
+  const copy = isSaved ? saved : opened;
+  const isUpToDate = copy?.version === version;
   const latestLoad = useRef(load);
   useEffect(() => {
     latestLoad.current = load;
   });
-  const db = practice.status === "ready" ? practice.connection.db : undefined;
-  const version = practice.status === "ready" ? practice.version : undefined;
 
   useEffect(() => {
     if (!db) return;
+    if (isUpToDate) return setPageStale(db, false);
     let isCurrent = true;
     latestLoad.current(db).then(
-      (data) => {
-        if (!isCurrent) return;
-        setCopy({ db, data });
-        setPageStale(db, false);
-      },
+      (data) => isCurrent && setSaved({ db, name, version, data }),
       () => isCurrent && setPageStale(db, true),
     );
     return () => {
       isCurrent = false;
     };
-  }, [db, version]);
+  }, [db, name, version, isUpToDate]);
 
-  return db && copy?.db === db ? copy.data : real;
+  return (db && copy?.data) ?? real;
 };

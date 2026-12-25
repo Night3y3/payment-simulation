@@ -1,5 +1,4 @@
-import { Notice } from "@repo/ui/notice";
-import { useResource } from "../use-resource";
+import { useLoaderData } from "react-router-dom";
 
 interface Message {
   id: number;
@@ -9,7 +8,7 @@ interface Message {
 }
 
 export const InboxPage = () => {
-  const { data: messages, error } = useResource<Message[]>("/mailbox");
+  const messages = useLoaderData<Message[]>();
 
   return (
     <>
@@ -18,11 +17,9 @@ export const InboxPage = () => {
         Emails the bank would send you arrive here instead. Only the browser you
         signed up with can see them.
       </p>
-      {error && <Notice tone="negative">{error}</Notice>}
-      {messages?.length === 0 && (
+      {messages.length === 0 ? (
         <p>No messages for you yet. Open an account to receive one.</p>
-      )}
-      {messages && messages.length > 0 && (
+      ) : (
         <ul className="divide-y divide-line border-y border-line">
           {messages.map(({ id, recipient, subject, link }) => (
             <li

@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { PANEL_COOKIE } from "./panel-script";
 
 export type Tab = "guide" | "sql" | "flow" | "practice";
 
-const COOKIE = "paysim-inspector";
 const TABS: readonly Tab[] = ["guide", "sql", "flow", "practice"];
 
 export const tabId = (tab: Tab) => `inspector-tab-${tab}`;
@@ -12,8 +12,8 @@ const listeners = new Set<() => void>();
 const readTab = (): Tab | undefined => {
   const value = document.cookie
     .split("; ")
-    .find((cookie) => cookie.startsWith(`${COOKIE}=`))
-    ?.slice(COOKIE.length + 1);
+    .find((cookie) => cookie.startsWith(`${PANEL_COOKIE}=`))
+    ?.slice(PANEL_COOKIE.length + 1);
   return TABS.find((tab) => tab === value);
 };
 
@@ -24,11 +24,16 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+/** The page makes room for the panel while it is marked */
+export const markPanel = (isOpen: boolean) =>
+  document.documentElement.toggleAttribute("data-inspector", isOpen);
+
 // Cookies ignore the port, so the panel stays open from the wallet to the bank and back
 export const setOpenTab = (tab: Tab | undefined) => {
   document.cookie = tab
-    ? `${COOKIE}=${tab}; path=/; samesite=lax`
-    : `${COOKIE}=; path=/; samesite=lax; max-age=0`;
+    ? `${PANEL_COOKIE}=${tab}; path=/; samesite=lax`
+    : `${PANEL_COOKIE}=; path=/; samesite=lax; max-age=0`;
+  markPanel(Boolean(tab));
   for (const listener of listeners) listener();
 };
 

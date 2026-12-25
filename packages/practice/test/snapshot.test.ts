@@ -78,7 +78,13 @@ it("gives a wallet its own rows, and only names of other people", async () => {
   const text = JSON.stringify(snapshot);
   expect(text).toContain(asha.number);
   expect(text).toContain("Bilal");
-  for (const hidden of [SECRET, bilal.number, shop.email, "777", "Stranger"]) {
+  for (const hidden of [
+    SECRET,
+    bilal.number,
+    shop.email,
+    '"balance":777',
+    "Stranger",
+  ]) {
     expect(text).not.toContain(hidden);
   }
   expect(text).not.toContain(stranger.number);

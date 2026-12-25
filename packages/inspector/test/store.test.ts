@@ -61,6 +61,17 @@ it("keeps one copy of a page that refreshes itself", async () => {
   ]);
 });
 
+it("keeps one copy when a page refreshes before the last save is done", async () => {
+  // Opens the connections first, so the saves really overlap
+  const warmUps = Array.from({ length: 5 }, () =>
+    db.execute(sql`SELECT pg_sleep(0.05)`),
+  );
+  await Promise.all(warmUps);
+  const session = randomUUID();
+  await Promise.all(warmUps.map(() => save(session, "Payments", "page")));
+  expect(await namesOf(session)).toEqual(["Payments"]);
+});
+
 it("keeps the id of a page that refreshes itself, and still reports the change", async () => {
   const session = randomUUID();
   await save(session, "Transfers", "page");

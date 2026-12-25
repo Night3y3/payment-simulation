@@ -36,7 +36,13 @@ export const RecordingList = ({
   const newest = items.find(({ kind }) => kind === "action") ?? items[0];
 
   if (!items.length) {
-    return <p className="px-5 py-5 text-muted">{EMPTY[status]}</p>;
+    return (
+      <p
+        className={`px-5 py-5 text-muted ${status === "loading" ? "inspector-late" : ""}`}
+      >
+        {EMPTY[status]}
+      </p>
+    );
   }
   return (
     <>

@@ -13,7 +13,7 @@ interface SendViewProps {
 }
 
 export const SendView = ({ userId, available }: SendViewProps) => {
-  const amount = usePracticeData(available, async (db) => {
+  const amount = usePracticeData("available", available, async (db) => {
     const { readBalance } = await import("@repo/wallet/reads");
     return (await readBalance(db, userId)).amount;
   });

@@ -5,10 +5,9 @@ import { formatPaise } from "@repo/shared/money";
 import { Button } from "@repo/ui/button";
 import { Notice } from "@repo/ui/notice";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLoaderData, useNavigate } from "react-router-dom";
 import { errorMessage, post } from "../api";
 import { Statement } from "../components/Statement";
-import { useResource } from "../use-resource";
 
 type Entry = Account["entries"][number];
 
@@ -25,14 +24,9 @@ const parseAccount = ({ entries, ...account }: AccountResponse): Account => ({
 });
 
 export const AccountPage = () => {
-  const { data, error } = useResource<AccountResponse>("/account");
-
-  if (error) return <Notice tone="negative">{error}</Notice>;
-  return data ? <AccountView real={parseAccount(data)} /> : null;
-};
-
-const AccountView = ({ real }: { real: Account }) => {
-  const account = usePracticeData(real, async (db) => {
+  const response = useLoaderData<AccountResponse>();
+  const real = parseAccount(response);
+  const account = usePracticeData("account", real, async (db) => {
     const { readAccount } = await import("@repo/db/bank-reads");
     return requireRow([await readAccount(db, real.customer.id)]);
   });

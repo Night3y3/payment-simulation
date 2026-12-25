@@ -6,13 +6,19 @@ import { type KeyboardEvent, lazy, Suspense, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
-import { setOpenTab, type Tab, tabId, useOpenTab } from "./panel-state";
+import {
+  markPanel,
+  setOpenTab,
+  type Tab,
+  tabId,
+  useOpenTab,
+} from "./panel-state";
 import { SqlTab } from "./sql-tab";
-import "./styles.css";
 import { useRecordings } from "./use-recordings";
 
+const importPracticeTab = () => import("./practice-tab");
 const PracticeTab = lazy(async () => ({
-  default: (await import("./practice-tab")).PracticeTab,
+  default: (await importPracticeTab()).PracticeTab,
 }));
 
 interface InspectorProps {
@@ -42,9 +48,13 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   );
 
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-inspector", isOpen);
-    return () => document.documentElement.removeAttribute("data-inspector");
+    if (isOpen) void importPracticeTab();
   }, [isOpen]);
+
+  // Another tab may have opened or closed the panel
+  useEffect(() => {
+    if (isHydrated) markPanel(isOpen);
+  }, [isHydrated, isOpen]);
 
   const open = () => {
     setOpenTab(isPractising ? "practice" : "guide");
@@ -67,12 +77,12 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
     requestAnimationFrame(() => selectedTab.current?.focus());
   };
 
-  if (!isHydrated) return null;
   if (!isOpen) {
     return (
       <button
         ref={launcher}
         type="button"
+        disabled={!isHydrated}
         onClick={open}
         className="inspector-launcher"
         data-practising={isPractising}

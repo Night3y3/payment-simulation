@@ -16,10 +16,14 @@ export const TransactionsView = ({
   before,
   real,
 }: TransactionsViewProps) => {
-  const { entries, nextCursor } = usePracticeData(real, async (db) => {
-    const { readStatement } = await import("@repo/wallet/reads");
-    return readStatement(db, userId, { before });
-  });
+  const { entries, nextCursor } = usePracticeData(
+    `history before ${before}`,
+    real,
+    async (db) => {
+      const { readStatement } = await import("@repo/wallet/reads");
+      return readStatement(db, userId, { before });
+    },
+  );
 
   return (
     <>

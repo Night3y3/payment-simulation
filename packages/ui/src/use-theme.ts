@@ -12,9 +12,19 @@ const chosenTheme = () =>
   document.cookie.match(THEME_COOKIE)?.[1] as Theme | undefined;
 const currentTheme = () => chosenTheme() ?? deviceTheme();
 
+const applyTheme = (theme: Theme) => {
+  const root = document.documentElement;
+  if (root.dataset.theme === theme) return;
+  // Controls with a transition would change later than the rest of the page
+  root.toggleAttribute("data-switching-theme", true);
+  root.dataset.theme = theme;
+  root.getBoundingClientRect();
+  root.removeAttribute("data-switching-theme");
+};
+
 const subscribe = (onChange: () => void) => {
   const update = () => {
-    document.documentElement.dataset.theme = currentTheme();
+    applyTheme(currentTheme());
     onChange();
   };
   const device = darkQuery();
