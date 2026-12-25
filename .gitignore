@@ -5,6 +5,8 @@ node_modules
 .turbo
 .next
 dist
+# Left behind in checkouts from before Drizzle
+packages/db/generated
 coverage
 playwright-report
 test-results

@@ -31,7 +31,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run format:check
       - run: bun run setup --skip-docker
-      - name: Check schema matches migrations
+      - name: Check migrations are generated
         run: |
           bun run db:generate
           test -z "$(git status --porcelain packages/db/migrations)"

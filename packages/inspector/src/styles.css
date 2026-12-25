@@ -79,7 +79,8 @@ html[data-inspector] body {
 
 .inspector-outline {
   position: absolute;
-  inset: -4px;
+  /* Never past the side of the page, which would make it scroll */
+  inset: -4px max(-4px, 0px - var(--right)) -4px max(-4px, 0px - var(--left));
   border: 2px solid rgb(var(--accent));
   border-radius: 6px;
 }

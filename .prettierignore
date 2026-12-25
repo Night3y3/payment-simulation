@@ -1,6 +1,7 @@
 .next
 .turbo
 dist
+packages/db/generated
 bun.lock
 packages/db/migrations
 next-env.d.ts

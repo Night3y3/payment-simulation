@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import { db } from "@repo/db/client";
 import { merchants, traces, users } from "@repo/db/schema";
 import { startTrace } from "@repo/trace";
@@ -58,6 +59,18 @@ it("keeps one copy of a page that refreshes itself", async () => {
     "Withdraw",
     "Transfers",
   ]);
+});
+
+it("keeps the id of a page that refreshes itself, and still reports the change", async () => {
+  const session = randomUUID();
+  await save(session, "Transfers", "page");
+  const first = await listTraces(session, null);
+  await setTimeout(2);
+  await save(session, "Transfers", "page");
+  const second = await listTraces(session, first?.version);
+  expect(second?.traces.map(({ id }) => id)).toEqual(
+    first?.traces.map(({ id }) => id),
+  );
 });
 
 it("keeps the previous copy of a page when saving the next one fails", async () => {

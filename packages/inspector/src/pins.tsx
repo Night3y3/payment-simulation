@@ -6,6 +6,7 @@ const place = (box: Box): CSSProperties => ({
   ...box,
   ["--top" as string]: `${box.top}px`,
   ["--left" as string]: `${box.left}px`,
+  ["--right" as string]: `${document.documentElement.clientWidth - box.left - box.width}px`,
 });
 
 interface PinsProps {
