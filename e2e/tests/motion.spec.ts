@@ -12,6 +12,38 @@ test("the inspector slides away before it is gone", async ({ page }) => {
   await expect(inspector(page)).toHaveCount(0);
 });
 
+test("the old page is gone before the new one appears", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      const transition = start(update);
+      void transition.ready.then(() => {
+        const timings = document.getAnimations().flatMap((animation) => {
+          const { animationName } = animation as CSSAnimation;
+          const { delay, endTime } = animation.effect!.getComputedTiming();
+          return [[animationName, { delay, endTime }]];
+        });
+        Object.assign(window, { timings: Object.fromEntries(timings) });
+      });
+      return transition;
+    };
+  });
+  await page.goto(`${urls.wallet}/signin`);
+  await page.getByRole("link", { name: "Create a wallet" }).click();
+  await page.waitForFunction(() => "timings" in window);
+  const { oldGoneAt, newStartsAt } = await page.evaluate(() => {
+    const { timings } = window as unknown as {
+      timings: Record<string, { delay: number; endTime: number }>;
+    };
+    return {
+      oldGoneAt: timings["page-out"]?.endTime,
+      newStartsAt: timings["page-in"]?.delay,
+    };
+  });
+  expect(oldGoneAt).toBeGreaterThan(0);
+  expect(newStartsAt).toBeGreaterThanOrEqual(oldGoneAt ?? Infinity);
+});
+
 test("nothing moves for people who ask for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${urls.wallet}/signin`);
