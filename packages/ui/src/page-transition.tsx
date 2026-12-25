@@ -7,7 +7,7 @@ interface PageTransitionProps {
   children: ReactNode;
 }
 
-/** Fades from one page to the next. Data that refreshes on the same page does not animate */
+/** Fades one page out, then the next one in. Data that refreshes on the same page does not animate */
 export const PageTransition = ({ page, children }: PageTransitionProps) => (
   <ViewTransition key={page} default="none" enter="page" exit="page">
     <div>{children}</div>
