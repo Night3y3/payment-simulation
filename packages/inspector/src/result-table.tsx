@@ -34,7 +34,7 @@ const CellBox = ({ cell }: { cell: Cell }) => {
     <td
       className={`px-3 py-1.5 align-top font-mono text-[0.8125rem] ${isOpen ? "min-w-[24rem] break-all" : "whitespace-nowrap"} ${typeof cell === "number" ? "text-right" : ""}`}
     >
-      {cell === null && <span className="text-muted">NULL</span>}
+      {cell === null && <span className="text-muted-foreground">NULL</span>}
       {cell !== null && !isLong && text}
       {isLong && (
         <button
@@ -60,10 +60,10 @@ export const ResultTable = (result: StatementResult) => {
           tabIndex={0}
           role="region"
           aria-label={summarize(result)}
-          className="mt-2 max-h-[50dvh] overflow-auto border border-line"
+          className="mt-2 max-h-[50dvh] overflow-auto rounded-xl border border-border/70"
         >
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="sticky top-0 bg-paper">
+            <thead className="sticky top-0 bg-background">
               <tr>
                 {columns.map((column, index) => (
                   <th
@@ -76,9 +76,12 @@ export const ResultTable = (result: StatementResult) => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-border">
               {rows.slice(0, ROWS_SHOWN).map((row, rowIndex) => (
-                <tr key={rowIndex}>
+                <tr
+                  key={rowIndex}
+                  className="transition-colors hover:bg-accent/40"
+                >
                   {row.map((cell, index) => (
                     <CellBox key={index} cell={cell} />
                   ))}
@@ -89,7 +92,7 @@ export const ResultTable = (result: StatementResult) => {
         </div>
       )}
       {rows.length > ROWS_SHOWN && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           Showing the first {ROWS_SHOWN} rows.
         </p>
       )}

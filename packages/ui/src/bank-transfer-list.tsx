@@ -1,5 +1,6 @@
 import { formatDateTime } from "@repo/shared/date";
 import { formatPaise } from "@repo/shared/money";
+import { Badge, type BadgeVariant } from "./components/badge";
 
 type TransferStatus = "Processing" | "Success" | "Failure";
 
@@ -31,15 +32,16 @@ interface BankTransferListProps {
   transfers: BankTransfer[];
 }
 
-const STATUS: Record<TransferStatus, { label: string; className: string }> = {
-  Processing: { label: "In progress", className: "text-muted" },
-  Success: { label: "Completed", className: "text-positive" },
-  Failure: { label: "Failed", className: "text-negative" },
-};
+const STATUS: Record<TransferStatus, { label: string; variant: BadgeVariant }> =
+  {
+    Processing: { label: "In progress", variant: "secondary" },
+    Success: { label: "Completed", variant: "positive" },
+    Failure: { label: "Failed", variant: "destructive" },
+  };
 
 // Practising can add a status the app does not know
 const describeStatus = (status: TransferStatus) =>
-  STATUS[status] ?? { label: status, className: "text-muted" };
+  STATUS[status] ?? { label: status, variant: "secondary" as const };
 
 export const BankTransferList = ({
   title,
@@ -49,9 +51,9 @@ export const BankTransferList = ({
   return (
     <section>
       <h3 className="mb-2 font-semibold">{title}</h3>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="divide-y divide-border/70">
         {transfers.map(({ id, amount, startTime, status, failureReason }) => {
-          const { label, className } = describeStatus(status);
+          const { label, variant } = describeStatus(status);
           return (
             <li
               key={id}
@@ -61,14 +63,16 @@ export const BankTransferList = ({
                 <p className="font-medium tabular-nums">
                   {formatPaise(amount)}
                 </p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {formatDateTime(startTime)}
                 </p>
               </div>
               <div className="text-right">
-                <p className={`font-medium ${className}`}>{label}</p>
+                <Badge variant={variant}>{label}</Badge>
                 {failureReason && (
-                  <p className="text-sm text-muted">{failureReason}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {failureReason}
+                  </p>
                 )}
               </div>
             </li>

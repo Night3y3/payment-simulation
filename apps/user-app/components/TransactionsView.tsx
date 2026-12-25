@@ -1,7 +1,7 @@
 "use client";
 
 import { usePracticeData } from "@repo/practice/practice";
-import { buttonClass } from "@repo/ui/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import Link from "next/link";
 import { type Entry, EntryList } from "./EntryList";
 
@@ -32,7 +32,7 @@ export const TransactionsView = ({
       {nextCursor && (
         <Link
           href={`/transactions?before=${nextCursor}`}
-          className={`mt-6 ${buttonClass("secondary")}`}
+          className={`mt-6 ${buttonVariants({ variant: "outline" })}`}
         >
           Show older
         </Link>

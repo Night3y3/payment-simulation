@@ -47,7 +47,9 @@
     "@repo/trace": "*",
     "@repo/ui": "*",
     "codemirror": "^6.0.2",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1"
   },
   "peerDependenciesMeta": {
     "express": {

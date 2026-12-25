@@ -29,9 +29,9 @@ export default function SignUpPage() {
             hint="At least 8 characters. Do not reuse a real password."
           />
         </ActionForm>
-        <p className="mt-6 text-muted">
+        <p className="mt-6 text-muted-foreground">
           Already registered?{" "}
-          <Link href="/signin" className="font-medium text-accent underline">
+          <Link href="/signin" className="font-medium text-primary underline">
             Sign in
           </Link>
         </p>

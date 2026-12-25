@@ -25,8 +25,11 @@ const subscribe = (listener: () => void) => {
 };
 
 /** The page makes room for the panel while it is marked */
-export const markPanel = (isOpen: boolean) =>
-  document.documentElement.toggleAttribute("data-inspector", isOpen);
+export const markPanel = (isOpen: boolean) => {
+  const { dataset } = document.documentElement;
+  if (isOpen) dataset.inspector = "open";
+  else delete dataset.inspector;
+};
 
 // Cookies ignore the port, so the panel stays open from the wallet to the bank and back
 export const setOpenTab = (tab: Tab | undefined) => {

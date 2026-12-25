@@ -1,4 +1,10 @@
 import type { Column, Table } from "@repo/practice/types";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/ui/components/collapsible";
+import { Button } from "@repo/ui/components/button";
 import { useState } from "react";
 import { Chevron } from "./chevron";
 import { MONEY_COLUMNS } from "./columns";
@@ -21,7 +27,7 @@ const describeColumn = ({ name, isKey, references, values }: Column) =>
 const Columns = ({ table }: { table: Table }) => (
   <ul
     aria-label={`Columns of ${table.name}`}
-    className="divide-y divide-line border-y border-line"
+    className="divide-y divide-border border-y border-border"
   >
     {table.columns.map((column) => (
       <li key={column.name} className="py-1.5">
@@ -29,12 +35,12 @@ const Columns = ({ table }: { table: Table }) => (
           <span className="break-all font-mono text-[0.8125rem] font-semibold">
             {column.name}
           </span>
-          <span className="break-words font-mono text-[0.8125rem] text-muted">
+          <span className="break-words font-mono text-[0.8125rem] text-muted-foreground">
             {column.type}
           </span>
         </div>
         {describeColumn(column).map((note) => (
-          <p key={note} className="text-sm text-muted">
+          <p key={note} className="text-sm text-muted-foreground">
             {note}
           </p>
         ))}
@@ -52,32 +58,30 @@ interface TableItemProps {
 
 const TableItem = ({ table, isOpen, onToggle, onPick }: TableItemProps) => (
   <li>
-    <button
-      type="button"
-      aria-expanded={isOpen}
-      onClick={onToggle}
-      className="flex w-full items-start gap-3 px-5 py-2.5 text-left hover:bg-accent-soft/60"
-    >
-      <Chevron isOpen={isOpen} />
-      <span className="min-w-0">
-        <span className="block break-words font-semibold">{table.name}</span>{" "}
-        <span className="block text-sm text-muted">
-          {TABLE_PURPOSES[table.name]}
+    <Collapsible open={isOpen} onOpenChange={onToggle}>
+      <CollapsibleTrigger className="group transition-colors flex w-full items-start gap-3 px-5 py-2.5 text-left hover:bg-accent/60">
+        <Chevron />
+        <span className="min-w-0">
+          <span className="block break-words font-semibold">{table.name}</span>{" "}
+          <span className="block text-sm text-muted-foreground">
+            {TABLE_PURPOSES[table.name]}
+          </span>
         </span>
-      </span>
-    </button>
-    {isOpen && (
-      <div className="pb-4 pl-10 pr-5">
-        <Columns table={table} />
-        <button
-          type="button"
-          onClick={() => onPick(rowsQuery(table))}
-          className="-ml-2 mt-2 rounded px-2 py-1 font-medium text-accent hover:bg-accent-soft"
-        >
-          See rows
-        </button>
-      </div>
-    )}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="pb-4 pl-10 pr-5">
+          <Columns table={table} />
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => onPick(rowsQuery(table))}
+            className="-ml-2 mt-2"
+          >
+            See rows
+          </Button>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   </li>
 );
 
@@ -90,50 +94,47 @@ export const TableBrowser = ({ tables, onPick }: TableBrowserProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [openTable, setOpenTable] = useState<string>();
   return (
-    <section className="border-y border-line">
-      <h3>
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-accent-soft/60"
-        >
-          <Chevron isOpen={isOpen} />
-          <span className="font-semibold">Tables</span>{" "}
-          <span className="text-muted">{tables.length}</span>
-        </button>
-      </h3>
-      {isOpen && (
-        <div className="space-y-4 pb-4">
-          <p className="px-5 text-sm text-muted">
-            Money is in paise. 100 paise is 1 rupee.
-          </p>
-          {GROUPS.map(({ schema, label }) => (
-            <div key={schema}>
-              <h4 className="px-5 pb-1 text-sm font-semibold text-muted">
-                {label}
-              </h4>
-              <ul className="divide-y divide-line border-y border-line">
-                {tables
-                  .filter((table) => table.schema === schema)
-                  .map((table) => (
-                    <TableItem
-                      key={table.name}
-                      table={table}
-                      isOpen={table.name === openTable}
-                      onToggle={() =>
-                        setOpenTable(
-                          table.name === openTable ? undefined : table.name,
-                        )
-                      }
-                      onPick={onPick}
-                    />
-                  ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+    <Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
+      <section className="border-y border-border/70">
+        <h3>
+          <CollapsibleTrigger className="group transition-colors flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-accent/60">
+            <Chevron />
+            <span className="font-semibold">Tables</span>{" "}
+            <span className="text-muted-foreground">{tables.length}</span>
+          </CollapsibleTrigger>
+        </h3>
+        <CollapsibleContent>
+          <div className="space-y-4 pb-4">
+            <p className="px-5 text-sm text-muted-foreground">
+              Money is in paise. 100 paise is 1 rupee.
+            </p>
+            {GROUPS.map(({ schema, label }) => (
+              <div key={schema}>
+                <h4 className="px-5 pb-1 text-sm font-semibold text-muted-foreground">
+                  {label}
+                </h4>
+                <ul className="divide-y divide-border border-y border-border">
+                  {tables
+                    .filter((table) => table.schema === schema)
+                    .map((table) => (
+                      <TableItem
+                        key={table.name}
+                        table={table}
+                        isOpen={table.name === openTable}
+                        onToggle={() =>
+                          setOpenTable(
+                            table.name === openTable ? undefined : table.name,
+                          )
+                        }
+                        onPick={onPick}
+                      />
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
   );
 };

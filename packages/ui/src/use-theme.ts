@@ -45,7 +45,9 @@ const subscribe = (onChange: () => void) => {
 const setTheme = (theme: Theme) => {
   const maxAge = theme === deviceTheme() ? 0 : ONE_YEAR_SECONDS;
   document.cookie = `theme=${theme}; path=/; max-age=${maxAge}; samesite=lax`;
-  window.dispatchEvent(new Event(THEME_CHANGE));
+  const announce = () => window.dispatchEvent(new Event(THEME_CHANGE));
+  if ("startViewTransition" in document) document.startViewTransition(announce);
+  else announce();
 };
 
 export const useTheme = () => {

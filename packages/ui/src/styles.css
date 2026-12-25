@@ -4,66 +4,81 @@
 
 :root {
   color-scheme: light;
-  --paper: 243 242 248;
-  --surface: 255 255 255;
-  --ink: 30 27 46;
-  --muted: 98 93 120;
-  --line: 217 214 230;
-  --accent: 91 63 166;
-  --accent-soft: 235 230 248;
+  --background: 243 242 248;
+  --card: 255 255 255;
+  --foreground: 30 27 46;
+  --muted-foreground: 98 93 120;
+  --border: 217 214 230;
+  --primary: 91 63 166;
+  --accent: 235 230 248;
   --positive: 22 111 72;
-  --negative: 178 38 52;
+  --destructive: 178 38 52;
+}
+
+/* The other names that shadcn components use */
+:root {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--card);
+  --secondary: var(--accent);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--background);
+  --accent-foreground: var(--foreground);
+  --destructive-foreground: var(--card);
+  --input: var(--border);
+  --ring: var(--primary);
 }
 
 :root[data-app="bank"] {
-  --paper: 233 241 233;
-  --ink: 22 36 58;
-  --muted: 80 98 96;
-  --line: 190 209 194;
-  --accent: 31 58 110;
-  --accent-soft: 221 230 238;
+  --background: 233 241 233;
+  --foreground: 22 36 58;
+  --muted-foreground: 80 98 96;
+  --border: 190 209 194;
+  --primary: 31 58 110;
+  --accent: 221 230 238;
 }
 
 :root[data-app="merchant"] {
-  --paper: 236 244 243;
-  --ink: 16 42 42;
-  --muted: 78 103 101;
-  --line: 197 216 213;
-  --accent: 11 93 87;
-  --accent-soft: 214 234 231;
+  --background: 236 244 243;
+  --foreground: 16 42 42;
+  --muted-foreground: 78 103 101;
+  --border: 197 216 213;
+  --primary: 11 93 87;
+  --accent: 214 234 231;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: 20 18 30;
-  --surface: 30 27 44;
-  --ink: 236 233 245;
-  --muted: 170 164 192;
-  --line: 62 57 84;
-  --accent: 184 166 246;
-  --accent-soft: 54 46 86;
+  --background: 20 18 30;
+  --card: 30 27 44;
+  --foreground: 236 233 245;
+  --muted-foreground: 170 164 192;
+  --border: 62 57 84;
+  --primary: 184 166 246;
+  --accent: 54 46 86;
   --positive: 112 206 156;
-  --negative: 250 140 148;
+  --destructive: 250 140 148;
 }
 
 :root[data-theme="dark"][data-app="bank"] {
-  --paper: 15 27 25;
-  --surface: 23 38 36;
-  --ink: 228 238 230;
-  --muted: 154 176 170;
-  --line: 51 73 69;
-  --accent: 146 182 238;
-  --accent-soft: 35 56 80;
+  --background: 15 27 25;
+  --card: 23 38 36;
+  --foreground: 228 238 230;
+  --muted-foreground: 154 176 170;
+  --border: 51 73 69;
+  --primary: 146 182 238;
+  --accent: 35 56 80;
 }
 
 :root[data-theme="dark"][data-app="merchant"] {
-  --paper: 13 26 27;
-  --surface: 20 38 39;
-  --ink: 226 241 239;
-  --muted: 150 180 177;
-  --line: 46 73 72;
-  --accent: 98 206 193;
-  --accent-soft: 26 65 63;
+  --background: 13 26 27;
+  --card: 20 38 39;
+  --foreground: 226 241 239;
+  --muted-foreground: 150 180 177;
+  --border: 46 73 72;
+  --primary: 98 206 193;
+  --accent: 26 65 63;
 }
 
 [data-switching-theme] * {
@@ -71,12 +86,16 @@
 }
 
 @layer base {
+  * {
+    @apply border-border;
+  }
+
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-accent;
+    @apply outline outline-2 outline-offset-2 outline-primary;
   }
 
   h1 {
@@ -85,5 +104,57 @@
 
   h2 {
     @apply text-xl font-semibold;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+/* The mark slides under the text of the menu */
+::view-transition-group(.nav-label) {
+  z-index: 1;
+}
+
+::view-transition-old(.page) {
+  animation: page-out 110ms ease-in both;
+}
+
+::view-transition-new(.page) {
+  animation: page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

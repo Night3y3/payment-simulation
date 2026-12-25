@@ -10,7 +10,12 @@ import {
 } from "@repo/practice/missions";
 import { run } from "@repo/practice/practice";
 import type { Owner } from "@repo/practice/types";
-import { Button } from "@repo/ui/button";
+import { Button } from "@repo/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/ui/components/collapsible";
 import { Notice } from "@repo/ui/notice";
 import { useEffect, useState } from "react";
 import { Chevron } from "./chevron";
@@ -26,9 +31,6 @@ const STORY_ID = "mission-story";
 const VERDICT_ID = "mission-verdict";
 const TOGGLE_ID = "missions-toggle";
 
-const linkClass =
-  "rounded px-2 py-1 font-medium text-accent hover:bg-accent-soft disabled:opacity-50 disabled:hover:bg-transparent";
-
 interface MissionListProps {
   list: Mission[];
   solved: string[];
@@ -37,8 +39,8 @@ interface MissionListProps {
 }
 
 const MissionList = ({ list, solved, isBusy, onStart }: MissionListProps) => (
-  <div className="space-y-4 border-t border-line px-3 pb-3 pt-3">
-    <p className="text-sm text-muted">
+  <div className="space-y-4 border-t border-border px-4 pb-4 pt-3">
+    <p className="text-sm text-muted-foreground">
       Real problems from payment companies. Starting one resets your copy and
       adds the rows it needs.
     </p>
@@ -47,7 +49,9 @@ const MissionList = ({ list, solved, isBusy, onStart }: MissionListProps) => (
       if (!items.length) return null;
       return (
         <section key={level}>
-          <h4 className="text-sm font-semibold text-muted">{level}</h4>
+          <h4 className="text-sm font-semibold text-muted-foreground">
+            {level}
+          </h4>
           <ul className="mt-1">
             {items.map((mission) => (
               <li key={mission.id}>
@@ -55,7 +59,7 @@ const MissionList = ({ list, solved, isBusy, onStart }: MissionListProps) => (
                   type="button"
                   disabled={isBusy}
                   onClick={() => onStart(mission)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded px-2 py-1.5 text-left font-medium hover:bg-accent-soft"
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-left font-medium transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {mission.title}
                   {solved.includes(mission.id) && (
@@ -94,14 +98,14 @@ const MissionStory = ({
       id={STORY_ID}
       tabIndex={-1}
       aria-label={title}
-      className="scroll-mt-24 space-y-3 border-t border-line px-3 pb-3 pt-3"
+      className="scroll-mt-24 space-y-3 duration-300 animate-in fade-in-0 border-t border-border px-4 pb-4 pt-3"
     >
       <div>
-        <p className="text-sm text-muted">{level}</p>
+        <p className="text-sm text-muted-foreground">{level}</p>
         <h3 className="text-lg font-semibold">{title}</h3>
       </div>
       <p>{story}</p>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {describeOwner(owner)} Look at {tables.join(", ")}.
       </p>
       {hintsShown > 0 && (
@@ -112,39 +116,35 @@ const MissionStory = ({
         </ol>
       )}
       {isAnswerShown && (
-        <pre className="max-h-[40dvh] overflow-auto rounded border border-line bg-paper px-3 py-2.5 font-mono text-[0.8125rem] leading-relaxed">
+        <pre className="max-h-[40dvh] overflow-auto rounded-xl border border-border/70 bg-background px-3.5 py-3 font-mono text-[0.8125rem] leading-relaxed">
           <code>{answer}</code>
         </pre>
       )}
       <div className="-mx-2 flex flex-wrap items-center gap-1">
         {hintsShown < hints.length && !isSolved && (
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
             onClick={() =>
               onChange({ ...progress, hintsShown: hintsShown + 1 })
             }
-            className={linkClass}
           >
             {hintsShown ? "Another hint" : "Hint"}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           onClick={() =>
             onChange({ ...progress, isAnswerShown: !isAnswerShown })
           }
-          className={linkClass}
         >
           {isAnswerShown ? "Hide the answer" : "Show the answer"}
-        </button>
+        </Button>
         {isAnswerShown && (
-          <button
-            type="button"
-            onClick={() => onWrite(answer)}
-            className={linkClass}
-          >
+          <Button variant="link" size="sm" onClick={() => onWrite(answer)}>
             Put it in the editor
-          </button>
+          </Button>
         )}
       </div>
     </article>
@@ -261,57 +261,58 @@ export const Missions = ({
   onChange,
   onWrite,
 }: MissionsProps) => (
-  <section
-    aria-label="Missions"
-    className="mx-5 mt-4 rounded border border-line bg-surface"
-  >
-    <div className="flex items-center justify-between gap-3">
-      <button
-        type="button"
-        id={TOGGLE_ID}
-        aria-expanded={isListOpen}
-        onClick={() => setIsListOpen(!isListOpen)}
-        className="flex flex-1 items-start gap-3 px-3 py-2.5 text-left"
-      >
-        <Chevron isOpen={isListOpen} />
-        <span className="font-semibold">Missions</span>
-        <span className="text-sm text-muted">
-          {list.filter(({ id }) => solved.includes(id)).length} of {list.length}{" "}
-          solved
-        </span>
-      </button>
-      {progress && !isListOpen && (
-        <button
-          type="button"
-          onClick={leave}
-          className={`mr-1 text-sm ${linkClass}`}
+  <Collapsible asChild open={isListOpen} onOpenChange={setIsListOpen}>
+    <section
+      aria-label="Missions"
+      className="mx-5 mt-4 rounded-2xl border border-border/70 bg-card shadow-sm"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <CollapsibleTrigger
+          id={TOGGLE_ID}
+          className="group flex flex-1 items-start gap-3 rounded-2xl px-4 py-3 text-left"
         >
-          Leave mission
-        </button>
-      )}
-    </div>
-    {error && (
-      <div className="px-3 pb-3">
-        <Notice tone="negative">{error}</Notice>
+          <Chevron />
+          <span className="font-semibold">Missions</span>
+          <span className="text-sm text-muted-foreground">
+            {list.filter(({ id }) => solved.includes(id)).length} of{" "}
+            {list.length} solved
+          </span>
+        </CollapsibleTrigger>
+        {progress && !isListOpen && (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={leave}
+            className="mr-1 text-sm"
+          >
+            Leave mission
+          </Button>
+        )}
       </div>
-    )}
-    {isListOpen && (
-      <MissionList
-        list={list}
-        solved={solved}
-        isBusy={isBusy}
-        onStart={start}
-      />
-    )}
-    {progress && !isListOpen && (
-      <MissionStory
-        progress={progress}
-        owner={owner}
-        onChange={(changed) => onChange({ progress: changed })}
-        onWrite={onWrite}
-      />
-    )}
-  </section>
+      {error && (
+        <div className="px-3 pb-3">
+          <Notice tone="negative">{error}</Notice>
+        </div>
+      )}
+      {/* Closes at once, because the story below takes the focus and scrolls into view */}
+      <CollapsibleContent className="data-[state=closed]:animate-none">
+        <MissionList
+          list={list}
+          solved={solved}
+          isBusy={isBusy}
+          onStart={start}
+        />
+      </CollapsibleContent>
+      {progress && !isListOpen && (
+        <MissionStory
+          progress={progress}
+          owner={owner}
+          onChange={(changed) => onChange({ progress: changed })}
+          onWrite={onWrite}
+        />
+      )}
+    </section>
+  </Collapsible>
 );
 
 export const MissionVerdict = ({
@@ -329,7 +330,7 @@ export const MissionVerdict = ({
       id={VERDICT_ID}
       tabIndex={-1}
       aria-label="Your answer"
-      className="scroll-mt-24 mx-5 mb-5 space-y-3 border-t border-line pt-4"
+      className="scroll-mt-24 mx-5 mb-5 space-y-3 border-t border-border pt-4"
     >
       <div aria-live="polite" className="space-y-3">
         {feedback.map((line) => (
@@ -358,14 +359,14 @@ export const MissionVerdict = ({
             Next mission
           </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           onClick={() => start(mission)}
           disabled={isBusy}
-          className={linkClass}
         >
           Start over
-        </button>
+        </Button>
       </div>
     </section>
   );
