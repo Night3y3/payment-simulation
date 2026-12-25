@@ -13,6 +13,7 @@
   "dependencies": {
     "@repo/db": "*",
     "@repo/inspector": "*",
+    "@repo/practice": "*",
     "@repo/shared": "*",
     "@repo/trace": "*",
     "bcrypt": "^6.0.0",

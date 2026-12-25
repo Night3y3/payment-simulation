@@ -1,10 +1,12 @@
 "use client";
 
+import { useIsPractising } from "@repo/practice/practice";
 import { useIsHydrated } from "@repo/ui/use-is-hydrated";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { FlowTab } from "./flow-tab";
 import { findGuide, type PageGuide } from "./guide";
 import { GuideTab } from "./guide-tab";
+import { PracticeTab } from "./practice-tab";
 import { setOpenTab, type Tab, useOpenTab } from "./panel-state";
 import { SqlTab } from "./sql-tab";
 import "./styles.css";
@@ -19,6 +21,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "guide", label: "Guide" },
   { id: "sql", label: "SQL" },
   { id: "flow", label: "Flow" },
+  { id: "practice", label: "Practice" },
 ];
 
 const ARROW_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -28,10 +31,11 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   const openTab = useOpenTab();
   const launcher = useRef<HTMLButtonElement>(null);
   const selectedTab = useRef<HTMLButtonElement>(null);
+  const isPractising = useIsPractising();
   const isOpen = openTab !== undefined;
   const { clear, ...recordings } = useRecordings(
     isOpen,
-    isOpen && openTab !== "guide",
+    openTab === "sql" || openTab === "flow",
   );
 
   useEffect(() => {
@@ -40,7 +44,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
   }, [isOpen]);
 
   const open = () => {
-    setOpenTab("guide");
+    setOpenTab(isPractising ? "practice" : "guide");
     requestAnimationFrame(() => selectedTab.current?.focus());
   };
   const close = () => {
@@ -64,8 +68,9 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         type="button"
         onClick={open}
         className="inspector-launcher"
+        data-practising={isPractising}
       >
-        Inspect
+        {isPractising ? "Practising SQL" : "Inspect"}
       </button>
     );
   }
@@ -79,7 +84,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         <div
           role="tablist"
           aria-label="Inspector"
-          className="flex flex-1 gap-6"
+          className="flex flex-1 gap-5"
           onKeyDown={onTabKey}
         >
           {TABS.map(({ id, label }) => {
@@ -125,6 +130,7 @@ export const Inspector = ({ guides, pathname }: InspectorProps) => {
         )}
         {openTab === "sql" && <SqlTab {...recordings} onClear={clear} />}
         {openTab === "flow" && <FlowTab {...recordings} onClear={clear} />}
+        {openTab === "practice" && <PracticeTab />}
       </div>
     </aside>
   );

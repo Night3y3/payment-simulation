@@ -34,7 +34,7 @@ jobs:
       - name: Check migrations are generated
         run: |
           bun run db:generate
-          test -z "$(git status --porcelain packages/db/migrations)"
+          test -z "$(git status --porcelain packages/db/migrations packages/practice/src)"
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test

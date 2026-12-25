@@ -12,7 +12,7 @@
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
     "test": "bun --bun vitest run",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate && bun ../practice/scripts/generate-schema.ts",
     "db:migrate": "bun scripts/migrate.ts",
     "db:seed": "bun scripts/seed.ts",
     "db:studio": "drizzle-kit studio"
